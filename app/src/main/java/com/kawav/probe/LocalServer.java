@@ -112,6 +112,9 @@ abstract class LocalServer implements Closeable {
         if(attached!=null)attached.close();
     }
     void send(InputStream in,OutputStream out,long length) throws IOException {
+        send(in,out,length,null);
+    }
+    void send(InputStream in,OutputStream out,long length,java.util.concurrent.atomic.AtomicLong progress) throws IOException {
         transfers.incrementAndGet();
         try {
             byte[] buffer=new byte[65536];
@@ -120,6 +123,7 @@ abstract class LocalServer implements Closeable {
                 int n=in.read(buffer,0,(int)Math.min(remaining,buffer.length));
                 if(n<0) throw new EOFException();
                 out.write(buffer,0,n);remaining-=n;
+                if(progress!=null)progress.set(length-remaining);
             }
             if(remaining>0)throw new InterruptedIOException();
             out.flush();

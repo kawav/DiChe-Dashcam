@@ -21,6 +21,8 @@ $permissions = @($info -match '^uses-permission')
 $allowed = @(
     "uses-permission: name='android.permission.REQUEST_INSTALL_PACKAGES'",
     "uses-permission: name='android.permission.CAMERA'",
+    "uses-permission: name='android.permission.ACCESS_NETWORK_STATE'",
+    "uses-permission: name='android.permission.CHANGE_WIFI_MULTICAST_STATE'",
     "uses-permission: name='android.permission.INTERNET'",
     "uses-permission: name='android.permission.WRITE_EXTERNAL_STORAGE' maxSdkVersion='28'",
     "uses-permission: name='android.permission.READ_EXTERNAL_STORAGE' maxSdkVersion='29'",

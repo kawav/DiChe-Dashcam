@@ -10,6 +10,9 @@ try {
     $results.media='PASS'
     foreach($target in 'BYD-Vehicle','BYD-Mobile'){
         $id=Get-ProjectSerial $target
+        $smart=Invoke-Device $id shell am instrument -w -e suite smart com.kawav.byddashcamsplitter.probe.test/com.kawav.probe.SmokeTest
+        $smart
+        if(!($smart -match 'INSTRUMENTATION_CODE: -1') -or !($smart -match 'PASS smart')){throw "Smart connection failed on $target"}
         $batch=Invoke-Device $id shell am instrument -w -e suite batch com.kawav.byddashcamsplitter.probe.test/com.kawav.probe.SmokeTest
         $batch
         if(!($batch -match 'INSTRUMENTATION_CODE: -1') -or !($batch -match 'PASS batch')){throw "Batch selection failed on $target"}
@@ -18,6 +21,7 @@ try {
         if(!($check -match 'INSTRUMENTATION_CODE: -1') -or !($check -match 'PASS updates')){throw "Update regression failed on $target"}
     }
     $results.batch='PASS'
+    $results.smart='PASS'
     $results.updates='PASS'
     & "$PSScriptRoot/prepare-samples.ps1"
     $results.samples='PASS'
@@ -31,7 +35,7 @@ try {
     if(!($out -match 'INSTRUMENTATION_CODE: -1') -or !($out -match 'PASS TLS')){throw 'Link regression failed'}
     $results.link='PASS'
 } finally {
-    foreach($stage in 'media','updates','samples','direct','http','link'){
+    foreach($stage in 'media','updates','samples','direct','http','link','smart'){
         if(!$results.Contains($stage)){$results[$stage]='NOT RUN'}
     }
     $first=$results.Keys | Where-Object {$results[$_] -eq 'NOT RUN'} | Select-Object -First 1

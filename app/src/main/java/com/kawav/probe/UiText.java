@@ -8,6 +8,51 @@ final class UiText {
     static {
         String data="""
         迪车录像|迪車錄像|DiChe Dashcam
+        未连接 Wi-Fi，请加入车机热点或使用手车互联|未連接 Wi-Fi，請加入車機熱點或使用手車互聯|Join the car hotspot or use phone integration.
+        未找到可用地址，请打开车机热点或连接 Wi-Fi|找不到可用位址，請開啟車機熱點或連接 Wi-Fi|No local address. Start the car hotspot or join Wi-Fi.
+        车机未响应，请检查两端能否互访，或改用车机热点|車機未回應，請檢查兩端能否互訪，或改用車機熱點|No reply. Check device isolation or use the car hotspot.
+        连接中断，正在重试。请保持车机应用开启并检查 Wi-Fi|連線中斷，正在重試。請保持車機應用程式開啟並檢查 Wi-Fi|Reconnecting. Keep the car app open and check Wi-Fi.
+        未发现车机，请打开车机「连接」页，或改用扫码|找不到車機，請開啟車機「連線」頁，或改用掃碼|No car found. Open Connect on the head unit or scan its QR.
+        地址或配对码已变化，请重新搜索或扫码|位址或配對碼已變更，請重新搜尋或掃碼|Address or code changed. Search again or scan the new QR.
+        互联协议不兼容，请更新两端应用|互聯協定不相容，請更新兩端應用程式|Protocol mismatch. Please update both apps.
+        请在系统设置中允许局域网访问|請在系統設定中允許區域網路存取|Allow local network access in system settings.
+        未收到手机响应，请打开手机应用并检查 Wi-Fi|未收到手機回應，請開啟手機應用程式並檢查 Wi-Fi|No phone response. Open the phone app and check Wi-Fi.
+        自动重试已关闭，请重新连接|自動重試已關閉，請重新連接|Automatic retry is off. Reconnect manually.
+        车机需要重新确认，请点选车机配对|車機需要重新確認，請點選車機配對|Tap the head unit to request approval again.
+        尚未收到网页请求，请用手机浏览器扫码或切换地址|尚未收到網頁請求，請用手機瀏覽器掃碼或切換位址|No browser request. Scan the QR or switch addresses.
+        网络已连通，等待手机发起配对|網路已連通，等待手機發起配對|Reachable. Start pairing on your phone.
+        自动发现不可用，请改用扫码|自動探索無法使用，請改用掃碼|Discovery unavailable. Scan the QR instead.
+        配对超时，请重新搜索|配對逾時，請重新搜尋|Pairing timed out. Search again.
+        正在传输|正在傳輸|Sending
+        正在播放|正在播放|Playing
+        网页已连接|網頁已連線|Browser connected
+        等待网页恢复，分享仍有效|等待網頁恢復，分享仍有效|Browser inactive. Sharing remains available.
+        等待手机扫码|等待手機掃碼|Waiting for a scan
+        等待手机发现或扫码|等待手機探索或掃碼|Open Connect on your phone or scan the QR
+        正在准备互联|正在準備互聯|Preparing connection
+        正在验证连接|正在驗證連線|Verifying connection
+        已发现车机，点选即可配对|已找到車機，點選即可配對|Head unit found. Tap to pair.
+        可使用配对码连接|可使用配對碼連線|Use the pairing QR to connect
+        正在搜索附近的车机…|正在搜尋附近的車機…|Searching for nearby head units…
+        重新搜索|重新搜尋|Search again
+        扫码连接|掃碼連線|Connect by QR
+        在车机「连接」页找到 Android 配对码，扫码或从相册识别。|在車機「連線」頁找到 Android 配對碼，掃碼或從相簿辨識。|Scan the Android pairing QR on the car’s Connect page or choose a saved image.
+        网络诊断|網路診斷|Network check
+        请确认两端已打开应用。访客网络可能隔离设备，可改用车机热点后扫码。|請確認兩端已開啟應用程式。訪客網路可能隔離裝置，可改用車機熱點後掃碼。|Open both apps. Guest Wi-Fi may isolate devices. Try the car hotspot and scan again.
+        记住此设备，下次自动连接|記住此裝置，下次自動連線|Remember this device and reconnect next time
+        智能互联|智慧互聯|Smart connection
+        自动发现附近设备|自動探索附近裝置|Discover nearby devices
+        自动连接可信设备|自動連線可信裝置|Connect to trusted devices
+        断线自动重试|斷線自動重試|Retry when disconnected
+        可信设备|可信裝置|Trusted devices
+        暂无可信设备|暫無可信裝置|No trusted devices
+        移除可信设备|移除可信裝置|Forget this device
+        移除后需重新配对。|移除後需重新配對。|Pair again before reconnecting.
+        已移除|已移除|Device removed
+        打开手机应用点选车机，或扫描左侧配对码，核对两端验证码。|開啟手機應用程式點選車機，或掃描配對碼，核對兩端驗證碼。|Select this head unit in the phone app or scan the QR. Compare both codes.
+        新设备请先核对验证码|新裝置請先核對驗證碼|Compare the codes before pairing
+        返回连接页重新授权|返回連線頁重新授權|Return to Connect to pair again
+        配对已结束，请重新选择车机|配對已結束，請重新選擇車機|Pairing ended. Select the head unit again.
         选片|選片|Open
         多选|多選|Select
         全选|全選|Select all

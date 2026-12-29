@@ -6,9 +6,9 @@ Trim multi-camera dashcam recordings on your Android head unit or phone. Scan a 
 
 **简体中文** · [English](README.en.md)　 ·　 Android 6.0+　 ·　 [MIT](LICENSE)
 
-[**下载 v0.13.0 正式 APK**](https://github.com/kawav/DiChe-Dashcam/releases/download/v0.13.0/DiChe-v0.13.0-release.apk)　 ·　 [发布说明与校验文件](https://github.com/kawav/DiChe-Dashcam/releases/tag/v0.13.0)　 ·　 [车机使用说明](docs/车机使用说明.txt)
+[**下载 v0.14.0 正式 APK**](https://github.com/kawav/DiChe-Dashcam/releases/download/v0.14.0/DiChe-v0.14.0-release.apk)　 ·　 [发布说明与校验文件](https://github.com/kawav/DiChe-Dashcam/releases/tag/v0.14.0)　 ·　 [车机使用说明](docs/车机使用说明.txt)
 
-车机和 Android 手机共用一个 APK。**v0.11.0、v0.12.0 正式版请手动下载上方 APK，直接覆盖安装。** 从 v0.13.0 起，后续版本可以在应用内下载。调试版用户请先把重要成品和诊断记录备份到应用目录外，卸载调试版后安装并重新授权。
+车机和 Android 手机共用一个 APK。**v0.13.0 正式版可在「设置 → 检查更新」中升级。** v0.11.0 和 v0.12.0 正式版请手动下载上方 APK 覆盖安装。调试版用户请先把重要成品和诊断记录备份到应用目录外，卸载调试版后安装并重新授权。
 
 ## 基础功能演示
 
@@ -25,7 +25,13 @@ Trim multi-camera dashcam recordings on your Android head unit or phone. Scan a 
 
 演示使用模拟器和合成录像。入门视频最后的遥控和浏览器片段沿用 v0.10.0 录屏，部分按钮位置与当前版本不同。
 
-## 应用内更新 · v0.13.0
+## 智能互联 · v0.14.0
+
+两端都升级到 v0.14.0 后，先打开车机的「连接」页，再在 Android 手机的「连接」页点选车机。网络验证通过后，联网提示会自动收起。首次配对请核对两端的六位验证码，一致后再点「允许」。
+
+勾选「记住此设备」后，下次打开车机「连接」页，前台运行的手机应用可自动重连。在「设置 → 智能互联」可以管理可信设备、关闭自动连接或查看网络诊断。
+
+## 应用内更新
 
 点顶部提醒后选择「下载并安装」。收起弹窗后，顶栏继续显示进度。应用会校验安装包，再打开系统安装器。首次使用时请允许此来源安装应用，返回后点系统的「更新」。
 
@@ -41,13 +47,13 @@ Trim multi-camera dashcam recordings on your Android head unit or phone. Scan a 
 2. 在车机上开启热点，让手机加入该热点。
 3. 手机和车机连接同一个允许设备互访的无线局域网。
 
-连好后再扫码。若当前网络无法互访，可改用车机热点，重新生成二维码。
+手机搜不到车机时，可以直接扫描 Android 配对码。若设备无法互访，可改用车机热点，再重新搜索或扫码。
 
 | 使用场景 | 操作 |
 | --- | --- |
 | 在车机上剪裁 | 驻车后打开「设置 → 管理录像目录」，选择存储卡的 `Recorder`。默认查找 `Recorder/Normal` 和 `Recorder/Event`，也可分别指定文件夹。 |
 | 在手机上剪裁 | 进入「手机本地」，选择目录或从相册打开视频。已有目录时，点「选片」切换来源。 |
-| 用 Android 手机遥控 | 在车机「连接」页生成配对码，用手机应用扫码并核对验证码。手机选片，车机剪裁。 |
+| 用 Android 手机遥控 | 在手机「连接」页点选车机或扫描配对码。手机选片，车机剪裁。 |
 | 用 iPhone 或浏览器取片 | 在车机「任务」中选择成品并共享。用相机扫下载码，即可播放和保存，无需安装应用。 |
 
 设备类型识别有误时，可在「设置」手动切换。共享地址会自动选择，连接失败时可在车机切换地址。下载链接在局域网内通过 HTTP 提供，请使用可信网络，取片后点「停止共享」。
@@ -78,6 +84,6 @@ Trim multi-camera dashcam recordings on your Android head unit or phone. Scan a 
 
 遇到问题可从「设置 → 打开诊断」导出日志。默认不包含原片。提交 [Issue](https://github.com/kawav/DiChe-Dashcam/issues) 前请检查附件，移除车牌、位置、二维码和个人信息。
 
-[构建与签名](docs/README.md) · [双端验收记录](docs/verification-0.13.md) · [实车测试清单](docs/实车测试清单.md) · [Windows 版](https://github.com/kawav/BYD-Dashcam-Splitter)
+[构建与签名](docs/README.md) · [双端验收记录](docs/verification-0.14.md) · [实车测试清单](docs/实车测试清单.md) · [Windows 版](https://github.com/kawav/BYD-Dashcam-Splitter)
 
 项目采用 [MIT 许可证](LICENSE)。二维码功能使用 [ZXing Core](docs/ZXing-Core.txt)。

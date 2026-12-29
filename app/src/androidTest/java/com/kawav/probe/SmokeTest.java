@@ -26,6 +26,10 @@ public final class SmokeTest extends Instrumentation {
         File dir=new File(ctx.getCacheDir(),"smoke");
         dir.mkdirs();
         try {
+            if("smart".equals(suite)){
+                out.putString("result",SmartLinkTest.run(ctx));
+                finish(Activity.RESULT_OK,out);return;
+            }
             if("batch".equals(suite)){
                 out.putString("result",BatchTest.run(ctx));
                 finish(Activity.RESULT_OK,out);return;

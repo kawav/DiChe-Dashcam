@@ -41,7 +41,7 @@ pwsh -NoProfile -File .\docs\build.ps1
 
 ```powershell
 pwsh -NoProfile -File .\docs\build.ps1 -Offline -Clean -Name DiLink-check
-pwsh -NoProfile -File .\docs\test.ps1 -Offline -Apk .\dist\DiLink-check\DiChe-v0.13.0-debug.apk
+pwsh -NoProfile -File .\docs\test.ps1 -Offline -Apk .\dist\DiLink-check\DiChe-v0.14.0-debug.apk
 ```
 
 `-Clean` 执行 Gradle 的 `clean`，原有 `dist/` 不受影响。`-Offline` 禁止工具下载并传入 Gradle 的 `--offline`，须先完成一次在线构建以缓存 Wrapper 发行包。省略 `-Name` 会按版本和时间生成目录名。
@@ -49,8 +49,8 @@ pwsh -NoProfile -File .\docs\test.ps1 -Offline -Apk .\dist\DiLink-check\DiChe-v0
 ```text
 dist/
   DiLink-check/
-    DiChe-v0.13.0-debug.apk
-    DiChe-v0.13.0-debug.apk.sha256
+    DiChe-v0.14.0-debug.apk
+    DiChe-v0.14.0-debug.apk.sha256
     车机使用说明.txt
     LICENSE
     ZXing-Core.txt
@@ -72,7 +72,7 @@ v0.11.0 开始采用长期签名。发布前请用 `apksigner verify --print-cer
 
 GitHub Releases 使用 `v主版本.次版本.修订号`，例如 `v0.11.0`。升级时同时递增 `versionCode`，保持签名一致。把更新内容写在 Release 正文，建议使用短段落和项目符号，应用以纯文本展示。将对应 APK 单独附到正式 Release，保留构建脚本生成的名称。仅推送源码或只创建标签不会触发更新提醒。
 
-启动时在独立线程读取 [GitHub 最新正式版接口](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)。稳定版按三个数字分段比较。调试包查找 `DiChe-v0.13.0-debug.apk`，正式包查找 `DiChe-v0.13.0-release.apk`，版本号随目标版本变化。无匹配时打开该版本发布页。下载链接按仓库、标签和文件名构造。不会从更新正文提取链接。v0.13.0 起，用户选择「下载并安装」后，应用在私有缓存中下载 APK，校验 Release 附件的 size 与 digest、包名、签名和版本，再调用系统安装器。附件缺少 SHA-256 时仅提供发布页入口。首次授权和覆盖升级测试见 [更新验证](verification-0.13.md)。自定义仓库需使用 `https://github.com/owner/repo` 形式，其他地址会禁用检查。
+启动时在独立线程读取 [GitHub 最新正式版接口](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)。稳定版按三个数字分段比较。调试包查找 `DiChe-v0.14.0-debug.apk`，正式包查找 `DiChe-v0.14.0-release.apk`，版本号随目标版本变化。无匹配时打开该版本发布页。下载链接按仓库、标签和文件名构造。不会从更新正文提取链接。v0.13.0 起，用户选择「下载并安装」后，应用在私有缓存中下载 APK，校验 Release 附件的 size 与 digest、包名、签名和版本，再调用系统安装器。附件缺少 SHA-256 时仅提供发布页入口。首次授权和覆盖升级测试见 [更新验证](verification-0.13.md)。自定义仓库需使用 `https://github.com/owner/repo` 形式，其他地址会禁用检查。
 
 [UpdateTest](../app/src/androidTest/java/com/kawav/probe/UpdateTest.java) 在测试 APK 内模拟版本，不创建线上 Release。双端回归包含该项。单独测试请在已部署的专用模拟器执行
 
@@ -102,13 +102,19 @@ adb shell am instrument -w com.kawav.byddashcamsplitter.probe.test/com.kawav.pro
 
 ## 双模拟器联调
 
+### 智能互联
+
+v0.14.0 在「连接」页通过 UDP 组播和广播查找车机，Android NSD 可补充候选地址。车机仅对本地发现请求回复本次服务信息，手机固定车机证书后用 TLS 检查实际可达性。发现不授予录像访问权限，首次授权需比对验证码。关闭自动发现可使用原配对码。新增权限用于查询网络和在发现期间接收 Wi-Fi 组播。
+
+双端录制、恢复测试环境和实车注意事项见 [智能互联验证](verification-0.14.md)。测试录屏和配对信息只保留在本地。
+
 ### 手动操作和实时观察
 
 已准备两台 AVD、安装调试 APK 和合成录像后，在资源管理器中双击 [manual-test.cmd](manual-test.cmd)，或在仓库根目录运行 `pwsh -NoProfile -File .\docs\manual-test.ps1`。启动器会打开模拟器和应用，显示两个 wlan0 地址，在终端以不同颜色追加应用事件。首行是各端最近的事件。只打开应用可加 `-Once`。若模拟器先前以无窗口方式启动，请先结束对应的无窗口实例再启动。不会自动重装应用、切换角色或授予文件权限。
 
 1. 横屏选「车机端」，竖屏选「手机端」。车机若显示 0 段，点「选择 Recorder 文件夹」，进入 Recorder（不是 Recordings），点 USE THIS FOLDER → ALLOW。应能看见 Event 和 Normal 两段合成片。
 2. 先在车机选 Normal，勾选两个视角，拖动手柄选中第 2 到第 7 秒，点击「开始剪裁」。在「任务」看到两个约 5 秒的 MP4。也可再启动一次并中途取消。
-3. 车机「连接」→「生成配对码」→「保存二维码」。点回终端，按 **C**，将车机相册最新的应用码图复制到手机 Pictures/BYD_link_test.png，覆盖上次测试图片。等待几秒后，在手机端点「从相册识别」。核对两端验证码并在车机点「允许」。
+3. 两端进入「连接」，手机点选自动发现的车机。需要改测扫码时，在车机点「保存二维码」。点回终端，按 **C**，将车机相册最新的应用码图复制到手机 Pictures/BYD_link_test.png，覆盖上次测试图片。等待几秒后，在手机端点「从相册识别」。核对两端验证码并在车机点「允许」。
 4. 手机选择 Event，提交剪裁，观察两端任务进度，再在手机保存成品。车机「停止共享」后，原配对不能再访问。若想用浏览器下载，从车机「任务」选择成品并生成下载码。手机应用的相册识别只接受配对码。虚拟 Wi-Fi 地址不保证能从真实手机直接访问。
 5. 在终端按 **L** 保存两端诊断文本至 `returns/`，按 **Q** 结束观察，模拟器仍运行。日志来自调试 APK 的操作记录，不包括所有系统事件。不要公开码图或未检查的日志。
 

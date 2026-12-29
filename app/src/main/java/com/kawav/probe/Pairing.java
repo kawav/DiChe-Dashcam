@@ -63,7 +63,11 @@ final class Pairing {
         dest.writeInt(bytes.length);dest.write(bytes);dest.flush();
     }
     final String client=UUID.randomUUID().toString();
-    final String token,code,run;
+    final String token,run,pin;
+    volatile String code;
+    String credential;
+    boolean discovered,automatic;
+    long latency;
     final InetSocketAddress address;
     final SSLSocketFactory factory;
     final Context ctx;
@@ -76,6 +80,9 @@ final class Pairing {
         if(!(a instanceof Inet4Address) || !a.isSiteLocalAddress() || !a.getHostAddress().equals(ip[0])) throw new IOException("无效地址");
         address=new InetSocketAddress(a,Integer.parseInt(ip[1]));
         ctx=c.getApplicationContext();token=parts[2];code=client.substring(0,6);run=parts[4];
+        pin=parts[3];
+        credential=LinkTrust.known(ctx,pin);
+        if(credential.isEmpty())credential=LinkTrust.random()+LinkTrust.random();
         SSLContext ssl=SSLContext.getInstance("TLS");
         ssl.init(null,new TrustManager[]{new X509TrustManager(){
             public X509Certificate[] getAcceptedIssuers(){return new X509Certificate[0];}
@@ -87,14 +94,23 @@ final class Pairing {
             }
         }},null);
         factory=ssl.getSocketFactory();
-        Events.record(ctx,"手机配对 "+run);
+    }
+    static Pairing nearby(Context ctx,String host,String pin,String run) throws Exception {
+        Pairing link=new Pairing(ctx,"byd1|"+host+"|"+LinkTrust.random()+"|"+pin+"|"+run);
+        link.discovered=true;
+        link.code=LinkTrust.code(pin,run,link.client,link.credential);
+        return link;
+    }
+    private void connect(SSLSocket socket,int timeout)throws IOException{
+        ConnectionMonitor.route(ctx,address.getAddress(),socket);
+        socket.connect(address,timeout);
     }
     interface Frames {boolean show(long ms,byte[] jpeg);}
     final class Stream implements AutoCloseable {
         private final SSLSocket socket;
         Stream()throws IOException{socket=(SSLSocket)factory.createSocket();}
         void play(int id,long start,long end,int rate,Frames frames)throws Exception{
-            socket.connect(address,5500);socket.setSoTimeout(9000);socket.startHandshake();
+            connect(socket,5500);socket.setSoTimeout(9000);socket.startHandshake();
             write(socket.getOutputStream(),new JSONObject().put("op","stream").put("client",client).put("token",token)
                     .put("item",id).put("position",start).put("end",end).put("rate",rate));
             DataInputStream in=new DataInputStream(socket.getInputStream());
@@ -114,13 +130,23 @@ final class Pairing {
     JSONObject call(String action,JSONObject body) throws Exception {return call(action,body,null);}
     JSONObject call(String action,JSONObject body,Archive.Progress progress) throws Exception {
         try(SSLSocket socket=(SSLSocket)factory.createSocket()) {
-            socket.connect(address,5500);
-            socket.setSoTimeout(20000);
+            boolean probe=action.equals("hello");
+            boolean auth=action.equals("pair");
+            int timeout=probe?1800:auth||action.equals("status")?3000:5500;
+            connect(socket,timeout);
+            socket.setSoTimeout(timeout==5500?20000:timeout);
             socket.startHandshake();
-            write(socket.getOutputStream(),body.put("op",action).put("token",token).put("client",client));
+            if(auth)body.put("credential",credential).put("auto",automatic).put("run",run);
+            write(socket.getOutputStream(),probe?new JSONObject().put("op","hello").put("run",run):
+                    body.put("op",auth&&discovered?"join":action).put("token",token).put("client",client));
             InputStream in=socket.getInputStream();
             JSONObject reply=read(in,1024*1024);
             if(reply.has("error")) throw new IOException(reply.getString("error"));
+            if(auth&&reply.optBoolean("smart")){
+                code=LinkTrust.code(pin,run,client,credential);
+                if("ready".equals(reply.optString("state"))&&reply.optBoolean("remember"))
+                    LinkTrust.remember(ctx,false,pin,credential);
+            }
             if(action.equals("download")) {
                 Movies.Entry saved=Movies.publish(ctx,"Mobile",in,reply.getLong("bytes"),reply.getString("sha"),progress);
                 if(reply.optBoolean("receipt"))try{

@@ -44,23 +44,25 @@ public final class HomeActivity extends Activity {
     private int listTab;
     private volatile WebShare installer;
     private Bitmap downloadQr;
-    private TextView access;
-    private long started;
+    private final SmartLink smart=new SmartLink(this);
+    private boolean rebind;
+    private Bitmap pairImage;
+    long started;
     private volatile boolean downloading;
     private int priorCount=-1;
     private long shownChanges;
     private SharedPreferences prefs;
     boolean car,wide,waiting,foreground,busy,polling;
-    private int tab;
+    int tab;
     ReleaseInfo.Source releaseSource=ReleaseInfo::latest;
     AppInfoPanel infoPanel;
     private LinearLayout body;
     private TextView note,progressLabel;
     private ProgressBar bar;
-    private volatile LocalServer server;
-    private volatile LocalServer starting;
-    private Pairing phone;
-    private Bitmap qr;
+    volatile LocalServer server;
+    volatile LocalServer starting;
+    Pairing phone;
+    Bitmap qr;
     private JSONObject lastTask;
 
     private String lastStatus="";
@@ -158,7 +160,7 @@ public final class HomeActivity extends Activity {
                 ||starting!=null||server!=null||waiting;
     }
     @Override protected void onResume(){super.onResume();foreground=true;boolean installing=infoPanel.resume();main.post(tick);if(pausedOnce&&!installing&&selection==null&&car&&tab==0&&!busy&&current==null&&sourcePanel==null)refresh();pausedOnce=false;}
-    @Override protected void onPause(){if(current!=null)current.pause();pausedOnce=true;foreground=false;main.removeCallbacks(tick);super.onPause();}
+    @Override protected void onPause(){if(current!=null)current.pause();pausedOnce=true;foreground=false;smart.pause();main.removeCallbacks(tick);super.onPause();}
     @Override protected void onDestroy(){
         if(selection!=null)selection.end();
         infoPanel.close();
@@ -176,7 +178,8 @@ public final class HomeActivity extends Activity {
                 .setPositiveButton(t("退出"),(d,i)->finish()).setNegativeButton(t("返回"),null).show();
         } else finish();
     }
-    private void shutdown(){
+    void shutdown(){
+        smart.clear();pairImage=null;rebind=false;
         if(starting!=null)starting.close();
         starting=null;
         if(server!=null) server.close();
@@ -185,7 +188,9 @@ public final class HomeActivity extends Activity {
         server=null;phone=null;waiting=false;qr=null;lastTask=null;
         if(remoteMode){remoteMode=false;resetLibrary();filter=3;day="";}
     }
-    private void go(int index){
+    void go(int index){
+        if(index==2&&tab!=2&&server==null&&phone==null)smart.enter();
+        if(tab==2&&index!=2&&server instanceof RemoteServer r&&!r.paired()&&!r.pending()&&LinkTrust.enabled(HomeActivity.this,"discovery"))shutdown();
         tab=index;message("");render();
         if(index==0 && remoteMode && remoteAxis==null && phone!=null && !waiting && !busy)refresh();
     }
@@ -229,7 +234,7 @@ public final class HomeActivity extends Activity {
         if(timeList!=null&&timeList.list.getChildCount()>0){
             positions[listTab]=timeList.list.getFirstVisiblePosition();tops[listTab]=timeList.list.getChildAt(0).getTop();
         }
-        timeList=null;access=null;revision++;
+        timeList=null;smart.resetViews();revision++;
         colors();
         wide=getResources().getConfiguration().screenWidthDp>=720;
         LinearLayout page=group(null,wide,false);page.setBackgroundColor(BG);
@@ -242,6 +247,7 @@ public final class HomeActivity extends Activity {
         if(!wide)center.setLayoutParams(new LinearLayout.LayoutParams(-1,0,1));
         else center.setLayoutParams(new LinearLayout.LayoutParams(0,-1,1));
         infoPanel.attach(center,tab==3);
+        if(tab<2)smart.badge(center);
         body=group(null,false,false);
         if(tab<2){
             lists=group(null,false,false);center.addView(lists,new LinearLayout.LayoutParams(-1,0,1));
@@ -256,7 +262,7 @@ public final class HomeActivity extends Activity {
         if(!wide)page.addView(navigation(),new LinearLayout.LayoutParams(-1,-2));
         progressLabel=null;bar=null;
         if(tab==0)library();else if(tab==1)tasks();else if(tab==2)connect();else settings();
-        setContentView(page);
+        setContentView(page);smart.update();
     }
     interface Choice {void accept(int n);}
     private void options(LinearLayout p,String title,String[] names,int chosen,Choice select){
@@ -315,6 +321,7 @@ public final class HomeActivity extends Activity {
             alignSettingsCards(tools);
             alignSettingsCards(row);
         }
+        smart.settings(body);
         infoPanel.settings(body);
     }
     private void alignSettingsCards(LinearLayout panels){
@@ -813,7 +820,7 @@ public final class HomeActivity extends Activity {
         text(body,(Build.VERSION.SDK_INT>=29?Movies.DIR:"Movies")+"   ·   "+entries.size()+"   ·   "+(bytes==0?"0 MiB":size(bytes)),14,MUTED,false);
         if(!entries.isEmpty()){
             if(car&&wide&&getResources().getConfiguration().screenHeightDp>=600)
-                text(body,"手机下载前，任选一种连接方式：手车互联、手机连车机热点，或两端连同一 Wi-Fi。",15,ACCENT,true);
+                smart.hint(text(body,"手机下载前，任选一种连接方式：手车互联、手机连车机热点，或两端连同一 Wi-Fi。",15,ACCENT,true));
             LinearLayout tools=group(body,true,false);
             if(car)button(tools,"选择成品并生成下载码",true,()->share(entries));
             button(tools,"管理成品",false,()->async("管理成品",()->{
@@ -874,7 +881,7 @@ public final class HomeActivity extends Activity {
                 }).show();
     }
     private void chooseAddress(List<Movies.Entry> files){
-        listen(null,files);
+        smart.selectedAddress(false);listen(null,files);
     }
     private void changeAddress(){
         if(server==null || busy)return;
@@ -889,11 +896,11 @@ public final class HomeActivity extends Activity {
             }
             alert().setTitle(t("选择热点或 Wi-Fi 地址")).setItems(labels,(d,i)->{
                 if(server!=current)return;
-                Events.record(this,"手动切换接口");listen(addresses.get(i),files);
+                Events.record(this,"手动切换接口");smart.selectedAddress(true);listen(addresses.get(i),files);
             }).show();
         }catch(Exception e){Events.failure(this,"获取地址",e);toast("请先按上方提示连接手机和车机");}
     }
-    private void listen(InetAddress forced,List<Movies.Entry> files){
+    void listen(InetAddress forced,List<Movies.Entry> files){
         if(busy)return;
         shutdown();go(2);
         List<StorageIndex.Item> library=new ArrayList<>(items);
@@ -902,7 +909,10 @@ public final class HomeActivity extends Activity {
             for(InetAddress address:addresses){
                 LocalServer next=null;WebShare apk=null;
                 try{
-                    next=files==null?new RemoteServer(this,address,library,jobs,code->main.post(()->approve(code))):new WebShare(this,address,files);
+                    RemoteServer[] owner=new RemoteServer[1];
+                    next=files==null?(owner[0]=new RemoteServer(this,address,library,jobs,code->main.post(()->{
+                        if(!isDestroyed()&&server==owner[0]&&owner[0].pending())smart.approve(owner[0],code);
+                    }))):new WebShare(this,address,files);
                     starting=next;
                     if(files==null){apk=new WebShare(this,address,Collections.emptyList());next.attach(apk);}
                     Bitmap image=Codes.render(files==null?((RemoteServer)next).qr:((WebShare)next).url);
@@ -912,7 +922,7 @@ public final class HomeActivity extends Activity {
                     return ()->{
                         if(starting!=ready){ready.close();if(app!=null)app.close();return;}
                         server=ready;starting=null;installer=app;downloadQr=download;qr=image;
-                        started=SystemClock.elapsedRealtime();render();
+                        pairImage=image;started=SystemClock.elapsedRealtime();render();
                     };
                 }catch(Exception e){
                     if(next!=null)next.close();if(apk!=null)apk.close();starting=null;
@@ -920,18 +930,10 @@ public final class HomeActivity extends Activity {
                     Events.failure(this,"绑定失败 "+LocalServer.nic(address),e);
                 }
             }
-            return ()->toast("请先按上方提示连接手机和车机");
+            return ()->{smart.issue=ConnectionMonitor.NO_LAN;smart.update();};
         });
     }
-    private void approve(String code){
-        if(!(server instanceof RemoteServer) || isDestroyed())return;
-        RemoteServer current=(RemoteServer)server;
-        alert().setTitle(t("允许此手机遥控？"))
-            .setMessage(t("请核对手机上的验证码")+"\n\n"+code+"\n\n"+t("授权浏览本次录像列表、剪裁和下载成品。"))
-            .setCancelable(false).setPositiveButton(t("允许"),(d,i)->{
-                if(server==current){current.approve(true);qr=null;render();}
-            }).setNegativeButton(t("拒绝"),(d,i)->{if(server==current){current.approve(false);shutdown();render();}}).show();
-    }
+    void showPairImage(){qr=pairImage;render();}
     private void saveCode(){
         if(qr==null)return;
         if(Build.VERSION.SDK_INT<=28 && checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)!=PackageManager.PERMISSION_GRANTED){
@@ -943,7 +945,7 @@ public final class HomeActivity extends Activity {
     // Keep the alternatives visible when a user opens a QR directly from Tasks.
     private void connectionGuide(LinearLayout parent){
         LinearLayout guide=group(parent,false,true);
-        guide.setBackground(fill(SOFT,18));
+        smart.guide(guide);guide.setBackground(fill(SOFT,18));
         text(guide,"先连接手机和车机，任选一种方式",18,ACCENT,true);
         LinearLayout choices=group(guide,wide,false);
         String[] methods={"使用手车互联连接手机","车机开热点，手机连此热点","手机和车机连同一 Wi-Fi"};
@@ -954,7 +956,8 @@ public final class HomeActivity extends Activity {
     }
     private void connect(){
         text(body,car?"手机互联":"连接车机",24,INK,true);
-        if(car&&(server==null||qr!=null))connectionGuide(body);
+        smart.panel(body);
+        if(car)connectionGuide(body);
         if(car && server!=null) {
             boolean web=server instanceof WebShare;
             LinearLayout row=group(body,wide,false);
@@ -968,10 +971,15 @@ public final class HomeActivity extends Activity {
             LinearLayout info=group(row,false,true);
             text(info,web?t("已选成品")+"  "+((WebShare)server).files.size():qr==null?t("Android 已配对"):t("手机遥控"),21,ACCENT,true);
             text(info,server.iface+"  ·  "+server.host,16,INK,true);
-            text(info,web?"连好后，用手机相机扫码，在浏览器中播放或下载。":qr==null?"已授权该手机，任务页可查看剪裁进度。":"请用手机应用扫描配对码，核对两端验证码。",16,MUTED,false);
-            access=text(info,"等待接入",15,MUTED,true);
+            text(info,web?"连好后，用手机相机扫码，在浏览器中播放或下载。":qr==null?"已授权该手机，任务页可查看剪裁进度。":LinkTrust.enabled(HomeActivity.this,"discovery")?"打开手机应用点选车机，或扫描左侧配对码，核对两端验证码。":"请用手机应用扫描配对码，核对两端验证码。",16,MUTED,false);
+            if(!web&&qr!=null){
+                button(info,"网页下载",true,()->go(1));
+                button(info,"用内置短片测试下载",false,this::demoShare);
+            }
             button(info,"连不上？切换地址",false,this::changeAddress);
-            button(info,"停止共享",true,()->{shutdown();render();});
+            LinearLayout tools=group(info,wide,false);
+            button(tools,"停止共享",false,smart::stop);
+            button(tools,"网络诊断",false,smart::diagnose);equalButtons(tools);
             if(!web&&downloadQr!=null){
                 LinearLayout app=group(row,false,true);
                 text(app,"下载 Android 应用",19,ACCENT,true).setGravity(Gravity.CENTER);
@@ -985,13 +993,19 @@ public final class HomeActivity extends Activity {
             return;
         }
         if(!car && phone!=null){
+            if(smart.lost)connectionGuide(body);
             LinearLayout state=group(body,false,true);
-            text(state,waiting?"等待车机确认":"已连接车机",22,ACCENT,true);
-            text(state,waiting?"请在车机确认相同验证码":"通过加密连接遥控车机",15,MUTED,false);
-            if(waiting)text(state,phone.code,32,INK,true);
-            else button(state,"查看录像",true,()->switchMode(true));
-            button(state,"断开连接",false,()->{shutdown();render();});
-            return;
+            if(waiting){
+                if(!smart.connecting){
+                    text(state,"请在车机确认相同验证码",17,MUTED,false);
+                    text(state,phone.code,34,ACCENT,true);
+                }
+            }else if(!smart.lost){
+                text(state,t("通过加密连接遥控车机")+" · "+LinkTrust.label(phone.pin),16,INK,true);
+                button(state,"查看录像",true,()->switchMode(true));
+            }
+            button(state,"断开连接",false,smart::stop);
+            smart.tools(body);return;
         }
         LinearLayout row=group(body,wide,false);
         if(car){
@@ -1001,14 +1015,11 @@ public final class HomeActivity extends Activity {
             button(first,"生成配对码",true,()->chooseAddress(null));
         }else connectionGuide(row);
         LinearLayout second=group(row,false,true);
-        text(second,car?"网页下载":"连接后，扫描车机配对码",19,ACCENT,true);
-        text(second,car?"无需安装应用。车机剪裁完成后，选择允许手机扫码下载的成品。":"在车机「连接」页点「生成配对码」，再用下方按钮扫码或从相册识别。",16,INK,false);
+        text(second,car?"网页下载":"扫码连接",19,ACCENT,true);
+        text(second,car?"无需安装应用。车机剪裁完成后，选择允许手机扫码下载的成品。":"在车机「连接」页找到 Android 配对码，扫码或从相册识别。",16,INK,false);
         if(car) {
             button(second,"选择成品",false,()->go(1));
-            button(second,"用内置短片测试下载",false,()->async("准备内置短片",()->{
-                Movies.Entry sample=Movies.testClip(this);
-                return ()->chooseAddress(Collections.singletonList(sample));
-            }));
+            button(second,"用内置短片测试下载",false,this::demoShare);
         }
         else {
             button(second,"扫一扫",true,()->{
@@ -1018,30 +1029,46 @@ public final class HomeActivity extends Activity {
             });
             button(second,"从相册识别",false,()->pick(IMAGE,"image/*"));
         }
-        text(body,"仅在驻车时使用  ·  "+(car?"默认不开放网络访问":"可在录像页切换到手机本地"),14,MUTED,false);
+        smart.tools(body);
+        text(body,"仅在驻车时使用",14,MUTED,false);
+    }
+    private void demoShare(){
+        async("准备内置短片",()->{
+            Movies.Entry sample=Movies.testClip(this);
+            return ()->chooseAddress(Collections.singletonList(sample));
+        });
     }
     private void pair(String code){
         try{
-            phone=new Pairing(this,code);
-            waiting=true;render();poll();
+            smart.begin(new Pairing(this,code),false);
         }catch(Exception e){Events.failure(this,"识别配对码",e);toast("请使用车机生成的 Android 配对码");}
     }
-    private void poll(){
+    void poll(){
         if(polling || busy || phone==null)return;
         Pairing link=phone;
         boolean auth=waiting;
         polling=true;
         worker.execute(()->{
             try {
+                long before=SystemClock.elapsedRealtime();
                 JSONObject result=link.call(auth?"pair":"status",new JSONObject());
+                link.latency=SystemClock.elapsedRealtime()-before;
                 main.post(()->{
                     polling=false;
                     if(phone!=link || isDestroyed())return;
-                    if(!auth && lastStatus.startsWith("连接中断")) message("已恢复连接");
                     if(auth){
-                        if("ready".equals(result.optString("state"))){waiting=false;remoteMode=true;filter=3;day="";resetLibrary();go(0);}
-                        else if(!"waiting".equals(result.optString("state"))){shutdown();render();message("配对已被拒绝");}
+                        String state=result.optString("state");
+                        if("ready".equals(state)){
+                            waiting=false;smart.success(link);lastTask=null;
+                            if(tab==2||remoteMode){remoteMode=true;filter=3;day="";resetLibrary();go(0);}
+                            else render();
+                        }else if(!"waiting".equals(state)){
+                            smart.fail("manual".equals(state)?ConnectionMonitor.MANUAL:"配对已被拒绝");
+                        }else if(smart.connecting){smart.connecting=false;render();}
                     } else {
+                        if(smart.lost){smart.lost=false;smart.issue="";Events.record(this,"心跳已恢复");render();
+                            if(remoteMode&&tab==0&&remoteAxis==null)refresh();}
+                        smart.update();
                         boolean changed=lastTask==null || lastTask.optBoolean("running")!=result.optBoolean("running") ||
                                 !lastTask.optString("job").equals(result.optString("job"));
                         lastTask=result;
@@ -1053,8 +1080,14 @@ public final class HomeActivity extends Activity {
                 Events.failure(this,"车机连接 "+link.run,e);
                 main.post(()->{
                     polling=false;if(phone!=link || isDestroyed())return;
-                    if(auth){shutdown();render();}
-                    message(auth?"配对失败，请检查网络和配对码":"连接中断，正在重试。若共享已结束，请重新配对");
+                    if(auth)smart.fail(ConnectionMonitor.reason(this,e));
+                    else{
+                        boolean first=!smart.lost;
+                        smart.lost=true;
+                        smart.issue=!LinkTrust.enabled(HomeActivity.this,"retryLink")?ConnectionMonitor.PAUSED:
+                                !ConnectionMonitor.wifi(this)?ConnectionMonitor.OFFLINE:ConnectionMonitor.LOST;
+                        if(first)render();else smart.update();
+                    }
                 });
             }
         });
@@ -1087,11 +1120,17 @@ public final class HomeActivity extends Activity {
     private final Runnable tick=new Runnable(){
         public void run(){
             if(!foreground || isDestroyed())return;
-            if(server!=null && (!server.live()||installer!=null&&!installer.live())) {shutdown();render();message("共享已结束");}
+            if(server!=null && (!server.live()||installer!=null&&!installer.live())) {
+                boolean remote=server instanceof RemoteServer;
+                shutdown();smart.issue=ConnectionMonitor.NO_LAN;render();
+                if(remote&&LinkTrust.enabled(HomeActivity.this,"retryLink")&&LinkTrust.enabled(HomeActivity.this,"discovery"))rebind=true;
+                else {smart.hold();message("共享已结束");}
+            }
+            if(rebind&&!busy){rebind=false;if(tab!=2)go(2);}
+            smart.tick();
             infoPanel.tick();
             boolean active=jobs.busy();
             boolean transfer=server!=null&&(server.transferring()||installer!=null&&installer.transferring());
-            if(server!=null&&access!=null)access.setText(t(transfer?"传输中，切换会中断":server.reached?"已接入":SystemClock.elapsedRealtime()-started>20000?"仍未接入，可尝试切换地址":"等待接入"));
             if(active || transfer || downloading) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             if(!remoteMode && tab==1) {
@@ -1099,7 +1138,7 @@ public final class HomeActivity extends Activity {
                 try{showProgress(jobs.status());}catch(Exception ignored){}
             }
             wasRunning=active;
-            if(!car && phone!=null && (waiting || (remoteMode&&tab==1)))poll();
+            if(!car&&phone!=null&&(!smart.lost||LinkTrust.enabled(HomeActivity.this,"retryLink")))poll();
             main.postDelayed(this,car?700:1500);
         }
     };

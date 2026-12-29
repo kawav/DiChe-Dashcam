@@ -9,6 +9,14 @@ import java.util.regex.*;
 import javax.net.ServerSocketFactory;
 
 final class WebShare extends LocalServer {
+    volatile long viewed,playing;
+    private final Map<java.util.concurrent.atomic.AtomicLong,Long> sending=new java.util.concurrent.ConcurrentHashMap<>();
+    boolean visible(){return transferring()||ConnectionMonitor.recent(viewed,16000);}
+    String activity(){
+        for(Map.Entry<java.util.concurrent.atomic.AtomicLong,Long> e:sending.entrySet())
+            return "  "+(100*e.getKey().get()/Math.max(1,e.getValue()))+"%";
+        return "";
+    }
     final List<Movies.Entry> files;
     final String path,url;
     WebShare(Context ctx,InetAddress addr,List<Movies.Entry> items) throws Exception {
@@ -30,7 +38,7 @@ final class WebShare extends LocalServer {
     }
     private static void headers(OutputStream out,String status,String extra,long length) throws IOException {
         out.write(("HTTP/1.1 "+status+"\r\nConnection: close\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\n"+
-                "X-Content-Type-Options: nosniff\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; media-src 'self'; frame-ancestors 'none'\r\n"+
+                "X-Content-Type-Options: nosniff\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; media-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'\r\n"+
                 extra+"Content-Length: "+length+"\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
     }
     static String repo(){return BuildConfig.MOBILE_REPO.isEmpty()?"https://github.com/kawav?tab=repositories":BuildConfig.MOBILE_REPO;}
@@ -51,7 +59,7 @@ final class WebShare extends LocalServer {
             video{width:100%;max-height:55vh;aspect-ratio:16/9;background:#081314;border-radius:18px}
             .save{text-align:center;background:var(--accent);color:var(--bg);font-weight:bold}
             footer{margin-top:32px;border-top:1px solid var(--dim);padding:18px 0}b{overflow-wrap:anywhere}
-            </style>
+            </style><script defer src="./live.js"></script>
             """);
         b.append("<title>").append(t("迪车录像")).append("</title><h1>").append(t("迪车录像")).append("<strong>").
             append(index+1).append(" / ").append(files.size()).append("</strong></h1>");
@@ -117,12 +125,27 @@ final class WebShare extends LocalServer {
         for(String line:lines) if(line.regionMatches(true,0,"Range:",0,6)) r=line.substring(6).trim();
         if(req[1].startsWith(path)){
             String target=req[1].substring(path.length());
+            if(!files.isEmpty()&&target.equals("live.js")){
+                byte[] js=("const v=document.querySelector('video');function beat(){if(!document.hidden)"+
+                    "fetch(v.paused?'./active':'./playing',{cache:'no-store'}).catch(()=>{});}"+
+                    "v.onplaying=v.onpause=beat;document.addEventListener('visibilitychange',beat);setInterval(beat,5000);beat();").getBytes(StandardCharsets.US_ASCII);
+                headers(out,"200 OK","Content-Type: application/javascript\r\n",js.length);
+                if(body)out.write(js);
+                return;
+            }
+            if(!files.isEmpty()&&(target.equals("active")||target.equals("playing"))){
+                if(body){
+                    viewed=android.os.SystemClock.elapsedRealtime();
+                    playing=target.equals("playing")?viewed:0;
+                }
+                headers(out,"204 No Content","",0);return;
+            }
             if(!files.isEmpty()&&(target.isEmpty()||target.matches("\\?v=[0-9]{1,8}"))){
                 int idx=target.isEmpty()?0:Integer.parseInt(target.substring(3));
                 if(idx<files.size()){
                     byte[] data=page(idx);
                     headers(out,"200 OK","Content-Type: text/html; charset=utf-8\r\n",data.length);
-                    if(body){out.write(data);connected();}
+                    if(body){out.write(data);connected();viewed=android.os.SystemClock.elapsedRealtime();}
                     return;
                 }
             }
@@ -158,7 +181,10 @@ final class WebShare extends LocalServer {
         src.getChannel().position(range[0]);
         headers(out,r==null?"200 OK":"206 Partial Content",extra,length);
         if(!body)return null;
-        send(src,out,length);
+        java.util.concurrent.atomic.AtomicLong progress=new java.util.concurrent.atomic.AtomicLong();
+        if(!inline)sending.put(progress,length);
+        try{send(src,out,length,progress);}
+        finally{sending.remove(progress);viewed=android.os.SystemClock.elapsedRealtime();}
         return range;
     }
 }

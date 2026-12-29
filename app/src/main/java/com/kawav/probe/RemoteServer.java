@@ -16,6 +16,11 @@ final class RemoteServer extends LocalServer {
     private final List<StorageIndex.Item> library;
     private final Approval prompt;
     private String applicant;
+    final String pin;
+    private String sessionToken,verifier="";
+    private boolean remember;
+    volatile long seen,probed;
+    private long requested;
     private boolean allowed;
     private boolean denied;
     private String owned="";
@@ -33,24 +38,49 @@ final class RemoteServer extends LocalServer {
     private RemoteServer(Context c,InetAddress addr,List<StorageIndex.Item> items,SplitJob jobs,Approval approval,Pairing.Identity identity) throws Exception {
         super(c,addr,identity.factory);
         library=new ArrayList<>(items);job=jobs;prompt=approval;
+        pin=identity.pin;
         qr="byd1|"+host+"|"+token+"|"+identity.pin+"|"+run;
         Events.record(ctx,"车机配对 "+run+" count="+library.size());
         start();
     }
-    synchronized void approve(boolean accept) {
+    synchronized void approve(boolean accept){approve(accept,false);}
+    synchronized void approve(boolean accept,boolean save) {
         if(applicant==null || !live() || denied) return;
         allowed=accept; denied=!accept;
-        if(accept)connected();
+        if(accept){
+            remember=save&&!verifier.isEmpty();
+            if(remember)LinkTrust.remember(ctx,true,verifier,"allowed");
+            else if(!verifier.isEmpty())LinkTrust.store(ctx,true).edit().remove(verifier).apply();
+            seen=android.os.SystemClock.elapsedRealtime();connected();
+        }
         Events.record(ctx,"配对确认 "+run+" accepted="+allowed);
     }
     synchronized boolean paired(){return allowed;}
+    synchronized String peer(){return verifier;}
+    synchronized boolean pending(){return applicant!=null&&!allowed&&!denied;}
+    synchronized boolean expired(){return pending()&&android.os.SystemClock.elapsedRealtime()-requested>45000;}
     private synchronized String authorize(JSONObject request) throws Exception {
         String id=request.getString("client");
-        if(!live() || !token.equals(request.getString("token")) || !id.matches("[a-f0-9-]{36}")) return "denied";
-        if(applicant==null && "pair".equals(request.optString("op"))) {
-            applicant=id;prompt.request(id.substring(0,6));
+        String action=request.optString("op"),ticket=request.optString("token");
+        boolean join="join".equals(action);
+        if(!live()||denied||!ticket.matches("[a-f0-9]{32}")||!id.matches("[a-f0-9-]{36}"))return "denied";
+        long now=android.os.SystemClock.elapsedRealtime();
+        if(join||"pair".equals(action)){
+            String secret=request.optString("credential");
+            boolean smart=secret.matches("[a-f0-9]{64}")&&run.equals(request.optString("run"));
+            if(join?!smart:!token.equals(ticket))return "denied";
+            String hash=smart?LinkTrust.hash(secret):"";
+            boolean known=smart&&LinkTrust.store(ctx,true).contains(hash)&&LinkTrust.enabled(ctx,"autoLink");
+            if(request.optBoolean("auto")&&!known)return "manual";
+            if(applicant==null||(!id.equals(applicant)&&allowed&&known&&hash.equals(verifier))){
+                applicant=id;sessionToken=ticket;verifier=hash;requested=now;
+                if(known)approve(true,true);
+                else prompt.request(smart?LinkTrust.code(pin,run,id,secret):id.substring(0,6));
+            }
+            if(!verifier.equals(hash))return "denied";
         }
-        if(!id.equals(applicant) || denied) return "denied";
+        if(!id.equals(applicant)||!ticket.equals(sessionToken))return "denied";
+        if(allowed)seen=now;
         return allowed?"ready":"waiting";
     }
     private Uri item(JSONObject request) throws Exception {
@@ -113,10 +143,23 @@ final class RemoteServer extends LocalServer {
         JSONObject r=Pairing.read(peer.getInputStream(),4096);
         OutputStream out=peer.getOutputStream();
         String action=r.getString("op");
+        if("hello".equals(action)){
+            if(run.equals(r.optString("run"))){
+                probed=android.os.SystemClock.elapsedRealtime();
+                Pairing.write(out,new JSONObject().put("run",run).put("protocol",1));
+            }
+            return;
+        }
         String state=authorize(r);
         JSONObject answer=new JSONObject();
-        if("pair".equals(action)) {
-            Pairing.write(out,answer.put("state",state));return;
+        if("pair".equals(action)||"join".equals(action)) {
+            Pairing.write(out,answer.put("state",state).put("smart",true).put("remember",remember));return;
+        }
+        if("bye".equals(action)&&("ready".equals(state)||"waiting".equals(state))){
+            synchronized(this){
+                if(r.getString("client").equals(applicant)){allowed=false;applicant=null;seen=0;verifier="";remember=false;sessionToken=null;probed=0;}
+            }
+            Pairing.write(out,answer);return;
         }
         if(!"ready".equals(state)) {Pairing.write(out,answer.put("error","未授权"));return;}
         try {
