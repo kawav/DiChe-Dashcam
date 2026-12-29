@@ -1,0 +1,331 @@
+package com.kawav.probe;
+
+import java.util.*;
+
+/** UI labels only. Do not translate file names, IDs or diagnostic records. */
+final class UiText {
+    private static final Map<String,String[]> words=new HashMap<>();
+    static {
+        String data="""
+        迪车录像|迪車錄像|DiChe Dashcam
+        下载当前视频|下載目前影片|Download this video
+        若浏览器无法播放，请下载查看。iPhone 可在「文件」中打开。|若瀏覽器無法播放，請下載查看。iPhone 可在「檔案」中打開。|If playback fails, download the video. On iPhone, open it in Files.
+        切换视频|切換影片|Choose another video
+        行车录像多视角剪裁，支持手机遥控与扫码保存。|行車錄影多視角剪裁，支援手機遙控與掃碼儲存。|Trim multiple dashcam views, control from your phone and save via QR.
+        下载 Android 应用|下載 Android 應用程式|Download Android app
+        项目仓库|專案儲存庫|Project repository
+        作者的公开仓库|作者的公開儲存庫|Author’s public repositories
+        长按复制链接，联网后打开。|長按複製連結，連網後開啟。|Hold to copy the link and open it when online.
+        预计占用|預計佔用|Estimated
+        可用|可用|Free
+        预计剩余|預計剩餘|Time left
+        日历|日曆|Calendar
+        全部日期|全部日期|All dates
+        日期未知|日期未知|Undated
+        今天|今天|Today
+        重置筛选|重設篩選|Reset
+        含紧急录像|含緊急錄影|Includes events
+        下方数字为段数|下方數字為段數|Clip count below date
+        拖动按时间定位|拖動按時間定位|Drag to seek by time
+        上一录像日|上一錄影日|Earlier day
+        下一录像日|下一錄影日|Later day
+        连接中断，请确认两端版本|連線中斷，請確認兩端版本|Connection lost. Check both app versions.
+        重试|重試|Retry
+        分享|分享|Share
+        生成下载码|產生下載碼|Share QR
+        创建共享|建立共享|Starting session
+        已选成品|已選成品|Selected exports
+        手机遥控|手機遙控|Phone remote
+        连接同一热点，用浏览器扫码播放或下载。|連接相同熱點，用瀏覽器掃碼播放或下載。|Join the same hotspot. Scan to play or download.
+        请用手机应用扫描配对码，核对两端验证码。|請用手機應用程式掃描配對碼，核對兩端驗證碼。|Scan the pairing QR in the phone app, then compare codes.
+        等待接入|等待連線|Waiting for a connection
+        连不上？切换地址|連不上？切換位址|Can’t connect? Switch address
+        传输中，切换会中断|傳輸中，切換會中斷|Switching will interrupt the transfer
+        已接入|已連線|Connected
+        仍未接入，可尝试切换地址|仍未連線，可嘗試切換位址|No connection yet. Try another address.
+        未确认保存|尚未確認儲存|Save unconfirmed
+        网页已发送|網頁已傳送|Sent via web
+        管理成品|管理成品|Manage exports
+        全部成品|全部成品|All exports
+        7 天前|7 天前|Older than 7 days
+        30 天前|30 天前|Older than 30 days
+        90 天前|90 天前|Older than 90 days
+        大文件 ≥ 100 MiB|大檔案 ≥ 100 MiB|Large ≥ 100 MiB
+        已保留|已保留|Kept
+        保留|保留|Keep
+        取消保留|取消保留|Unpin
+        可清理|可清理|Eligible
+        全选可清理项|全選可清理項|Select eligible
+        取消全选|取消全選|Deselect all
+        删除|刪除|Delete
+        删除所选成品？|刪除所選成品？|Delete selected exports?
+        原始录像保持不变。|原始錄影保持不變。|Originals stay intact.
+        清理成品|清理成品|Removing exports
+        已清理|已清理|Removed
+        未删除项已保留，请检查文件归属、内容或共享状态。|未刪除項已保留，請檢查檔案歸屬、內容或共享狀態。|Some files were kept. Check ownership, contents or sharing.
+        使用中|使用中|In use
+        录像|錄影|Clips
+        任务|任務|Tasks
+        连接|連接|Connect
+        设置|設定|Settings
+        录制时间|錄制時間|Recorded
+        修改时间|修改時間|Modified
+        自动|自動|Auto
+        车机|車機|Car
+        手机|手機|Phone
+        设备类型|設備類型|Device role
+        应用语言|應用程式語言|Language
+        车机文字大小|車機文字大小|Car text size
+        外观|外觀|Theme
+        大|大|Large
+        加大|加大|Larger
+        特大|特大|Largest
+        明亮|明亮|Light
+        黑夜|黑夜|Dark
+        录制|錄制|Recording
+        全部录像|全部錄影|All clips
+        紧急录像|緊急錄影|Event
+        普通录像|普通錄影|Normal
+        记录仪录像|記錄儀錄影|Dashcam clips
+        车机录像|車機錄影|Car clips
+        最新优先，请选择已录完的文件|最新優先，請選擇已錄完的檔案|Newest first · Choose finished recordings
+        先连接车机，再选取录像|先連接車機，再選取錄影|Connect to your car to view clips
+        前往连接|前往連接|Connect
+        文件详情|檔案詳情|File details
+        录像来源|錄影來源|Recording sources
+        选择 Recorder 文件夹|選擇 Recorder 資料夾|Choose Recorder
+        管理录像目录|管理錄影目錄|Edit folders
+        选择文件夹|選擇資料夾|Choose folder
+        系统文件夹选择器|系統資料夾選擇器|System folder picker
+        已连接|已連接|Connected
+        待保存|待保存|Unsaved
+        待授权|待授權|Access needed
+        允许所有文件访问|允許所有檔案訪問|Allow file access
+        此权限允许读写共享存储。应用仅扫描录像目录，也可返回选择文件夹。|此權限允許讀寫共享存儲。應用僅掃描錄影目錄，也可返回選擇資料夾。|This permission allows reading and writing shared storage. The app scans only recording folders. You can also select a folder instead.
+        恢复自动|恢復自動|Use default
+        旧目录待归类|舊目錄待歸類|Classify previous folder
+        设为紧急录像|設為緊急錄影|Use for events
+        设为普通录像|設為普通錄影|Use for normal clips
+        上一级|上一級|Up
+        使用此目录|使用此目錄|Use folder
+        未找到录像子目录|未找到錄影子目錄|No Event or Normal subfolder
+        未找到目录|未找到目錄|Folder missing
+        不可读，请重新授权|不可讀，請重新授權|Unavailable. Grant access again.
+        自动模式需要所有文件访问|自動模式需要所有檔案訪問|Grant file access to use automatic detection
+        目录重叠|目錄重疊|Folders overlap
+        重新检测|重新檢測|Check again
+        部分结果|部分結果|Incomplete scan
+        保存并刷新|保存并重新整理|Save and refresh
+        刷新|重新整理|Refresh
+        单独选片|單獨選片|Open clip
+        诊断与日志|診斷與日志|Diagnostics
+        环境检测、试切和导出诊断包|環境檢測、試切和匯出診斷包|Run checks, test trimming and export logs
+        打开诊断|打開診斷|Diagnostics
+        仅在驻车时使用|僅在駐車時使用|Use only while parked
+        当前为车机端|當前為車機端|Using car mode
+        当前为手机端|當前為手機端|Using phone mode
+        更改来源前将停止共享。|更改來源前將停止共享。|Sharing will stop before changing sources.
+        将断开现有连接并记住选择。|將斷開現有連接并記住選擇。|Disconnect and remember this choice?
+        请先结束当前操作|請先結束當前操作|Finish the current task first
+        请先在连接页停止共享|請先在連接頁停止共享|Stop sharing on the Connect screen first
+        确定|確定|OK
+        确认|確認|Confirm
+        完成|完成|Done
+        取消|取消|Cancel
+        下一步|下一步|Next
+        返回|返回|Back
+        退出|退出|Exit
+        退出应用？|退出應用？|Exit app?
+        退出将断开连接。剪裁期间请留在前台。|退出將斷開連接。剪裁期間請留在前臺。|Leaving disconnects the session. Keep the app open during export.
+        没有符合条件的录像|沒有符合條件的錄影|No matching recordings
+        显示全部|顯示全部|Show all
+        至少保留一种录像|至少保留一種錄影|Select at least one clip type
+        从记录仪存储卡开始|從記錄儀存儲卡開始|Connect the recorder card
+        选择 SD 卡中的 Recorder 文件夹，或允许扫描 Event 和 Normal。原片保持不变。|選擇 SD 卡中的 Recorder 資料夾，或允許掃描 Event 和 Normal。原片保持不變。|Choose Recorder on the card or allow access to scan Event and Normal. Originals are preserved.
+        当前没有获得授权的录像|當前沒有獲得授權的錄影|No recordings available
+        请在车机上重新选择目录并发起配对。|請在車機上重新選擇目錄并發起配對。|Check the folders on the car and pair again.
+        来源|來源|Source
+        格式|格式|Format
+        时长|時長|Duration
+        分辨率|解析度|Resolution
+        音轨|音軌|Audio
+        目录|目錄|Folder
+        文件大小|檔案大小|Size
+        未知|未知|Unknown
+        有|有|Yes
+        无音轨|無音軌|No audio
+        音量|音量|Volume
+        预览音量|預覽音量|Volume
+        远程静音预览|遠端靜音預覽|Silent preview
+        静帧预览|靜幀預覽|Still preview
+        播放|播放|Play
+        暂停|暫停|Pause
+        全屏|全螢幕|Full
+        剪裁录像|剪裁錄影|Trim clip
+        远程剪裁|遠端剪裁|Remote trim
+        剪裁区间|剪裁區間|Trim range
+        导出视角|匯出視角|Export views
+        选择画面|選擇畫面|Select views
+        主画面|主畫面|Main
+        左上|左上|Top left
+        左下|左下|Bottom left
+        右上|右上|Top right
+        右下|右下|Bottom right
+        上一视角|上一視角|Previous view
+        下一视角|下一視角|Next view
+        切换预览视角|切換預覽視角|Switch preview
+        设为起点|設為起點|Set start
+        设为终点|設為終點|Set end
+        起点须早于终点|起點須早于終點|Start must precede end
+        最近 30 秒|最近 30 秒|Last 30s
+        整段|整段|Full clip
+        开始剪裁|開始剪裁|Export
+        提交到车机|提交到車機|Send to car
+        确认剪裁|確認剪裁|Confirm export
+        逐路导出无声 MP4|逐路匯出無聲 MP4|One silent MP4 per selected view
+        操作说明|操作說明|Help
+        点画面播放或暂停。左上角调倍速，点倍率恢复 1×。右上角或滑动切换原视频和已选视角。取消全部视角即可导出完整画面。五向副视角可实时预览拉伸与状态栏。倍速和音量只影响预览。|點畫面播放或暫停。左上角調倍速，點倍率恢復 1×。右上角或滑動切換原影片和已選視角。取消全部視角即可匯出完整畫面。五向副視角可即時預覽拉伸與狀態列。倍速和音量只影響預覽。|Tap the video to play or pause. Adjust speed at the top left or tap the rate to reset. Swipe or use the top right to preview the original and selected views. Clear all views for the full frame. Stretch and status are shown live on secondary views. Speed and volume only affect preview.
+        手机本地|手機本機|On phone
+        车机遥控|車機遙控|Remote
+        本地任务|本機任務|Local jobs
+        本地录像|本機錄影|Local recordings
+        选择录像文件夹，或直接从相册打开一段视频。|選擇錄影資料夾，或直接從相簿開啟一段影片。|Choose a recordings folder or open a video from your gallery.
+        更换目录|更換目錄|Change folder
+        录像目录|錄影目錄|Video folder
+        从相册选择|從相簿選擇|Open gallery
+        移除手机目录授权|移除手機目錄授權|Forget local folder
+        没有找到 MP4，请检查目录或重新授权。|沒有找到 MP4，請檢查目錄或重新授權。|No MP4 found. Check the folder or grant access again.
+        请先更新车机应用|請先更新車機應用|Update the vehicle app first
+        原尺寸优先，设备无法编码时等比缩至 1760×540。|原尺寸優先，裝置無法編碼時等比縮至 1760×540。|Original resolution when possible. Otherwise the device scales to 1760×540.
+        原视频|原影片|Original
+        不选视角时导出原视频|不選視角時匯出原影片|Clear all views to keep the full frame
+        无声 MP4|無聲 MP4|Silent MP4
+        导出为 16:9|匯出為 16:9|Stretch to 16:9
+        携带主画面的时间和车辆状态栏|攜帶主畫面的時間和車輛狀態列|Include time and vehicle status from the main view
+        状态栏|狀態列|Status bar
+        副视角|副視角|Secondary
+        减慢播放|減慢播放|Slower
+        加快播放|加快播放|Faster
+        恢复正常速度|恢復正常速度|Reset speed
+        设备不支持该倍速|裝置不支援此倍速|Speed unavailable on this device
+        车机任务|車機任務|Car tasks
+        远程任务|遠端任務|Remote tasks
+        暂无任务|暫無任務|No tasks yet
+        尚无远程任务|尚無遠端任務|No remote tasks yet
+        取消剪裁|取消剪裁|Cancel export
+        车机成品|車機成品|Exports
+        已保存到本机|已儲存至本機|Saved locally
+        临时|暫存|Local
+        已接收|已接收|Received
+        请前往相册查看成品|請前往相簿查看成品|Open the gallery to view this export
+        文件保存在应用专属目录|檔案儲存在應用程式專屬目錄|Saved in the app’s private folder
+        请选择成品|請選擇成品|Select an export
+        共享已结束|共享已結束|Sharing ended
+        准备内置短片|準備內建短片|Preparing sample video
+        保存二维码失败|儲存 QR 碼失敗|Could not save QR
+        下载成品|下載成品|Downloading export
+        识别配对码|辨識配對碼|Reading QR code
+        请使用车机生成的 Android 配对码|請使用車機產生的 Android 配對碼|Use the car’s Android pairing code
+        连接中断，正在重试。若共享已结束，请重新配对|連線中斷，正在重試。若共享已結束，請重新配對|Reconnecting. Pair again if the session ended.
+        配对失败，请检查网络和配对码|配對失敗，請檢查網路和配對碼|Check the network and pairing code
+        配对已被拒绝|配對已被拒絕|Pairing declined
+        正在处理，请稍候|正在處理，請稍候|Please wait
+        本机成品|本機成品|Local exports
+        手机已保存|手機已保存|Saved to phone
+        选择成品并生成下载码|選擇成品并生成下載碼|Share selected exports by QR
+        选择允许下载的成品|選擇允許下載的成品|Choose exports to share
+        手机互联|手機互聯|Connect a phone
+        连接车机|連接車機|Connect to car
+        Android 手机遥控|Android 手機遙控|Android remote
+        允许手机浏览已授权的录像并提交剪裁，原文件保留在车机上。|允許手機瀏覽已授權的錄影并提交剪裁，原檔案保留在車機上。|A paired phone can browse approved clips and submit exports. Originals stay on the car.
+        生成配对码|生成配對碼|Create pairing code
+        网页下载|網頁下載|Browser download
+        无需安装应用。车机剪裁完成后，选择允许手机扫码下载的成品。|無需安裝應用。車機剪裁完成后，選擇允許手機掃碼下載的成品。|No app required. Select exports for QR download after trimming.
+        选择成品|選擇成品|Choose exports
+        用内置短片测试下载|用內置短片測試下載|Test with sample clip
+        01   加入车机热点|01   加入車機熱點|01   Join the car hotspot
+        让手机连上车机 Wi-Fi，然后在车机的「连接」页选择「生成配对码」。|讓手機連上車機 Wi-Fi，然后在車機的「連接」頁選擇「生成配對碼」。|Join the car Wi-Fi. On the car, open Connect and choose Create pairing code.
+        02   识别配对码|02   識別配對碼|02   Read the pairing code
+        支持相机扫码，也可以选择已保存的二维码图片。|支持相機掃碼，也可以選擇已保存的QR 碼圖片。|Scan with your camera or select a saved QR code.
+        扫一扫|掃一掃|Scan QR
+        从相册识别|從相冊識別|Choose from gallery
+        选择热点或 Wi-Fi 地址|選擇熱點或 Wi-Fi 地址|Select Wi-Fi address
+        开启|開啟|Start
+        扫码下载|掃碼下載|QR download
+        Android 已配对|Android 已配對|Android paired
+        Android 配对码|Android 配對碼|Android pairing
+        已授权该手机，任务页可查看剪裁进度。|已授權該手機，任務頁可查看剪裁進度。|Phone authorized. Follow progress on the Tasks screen.
+        保存二维码|保存QR 碼|Save QR
+        停止共享|停止共享|Stop sharing
+        等待车机确认|等待車機確認|Waiting for approval
+        请在车机确认相同验证码|請在車機確認相同驗證碼|Check that the car shows the same code
+        已连接车机|已連接車機|Connected
+        通过加密连接遥控车机|通過加密連接遙控車機|Encrypted remote session
+        查看录像|查看錄影|Browse clips
+        断开连接|斷開連接|Disconnect
+        允许此手机遥控？|允許此手機遙控？|Allow remote control?
+        允许|允許|Allow
+        拒绝|拒絕|Reject
+        可移动|可移動|Removable
+        共享|共享|Shared
+        指定|指定|Custom
+        扫描录像|掃描錄影|Scanning clips
+        读取车机录像|讀取車機錄影|Loading car clips
+        读取预览|讀取預覽|Loading preview
+        提交剪裁|提交剪裁|Submitting export
+        正在检查原片|正在檢查原片|Checking source
+        车机正在剪裁|車機正在剪裁|Export in progress
+        任务已取消|任務已取消|Cancelled
+        请等待当前操作完成|請等待當前操作完成|Please wait
+        请检查网络、授权或文件，详情见诊断|請檢查網路、授權或檔案，詳情見診斷|Check network, permissions and file access
+        无法读取预览|無法讀取預覽|Preview unavailable
+        播放器不可用，仍可拖动定位|播放器不可用，仍可拖動定位|Player unavailable. Drag to preview still frames.
+        播放器未就绪，请拖动定位|播放器未就緒，請拖動定位|Player not ready. Drag to seek.
+        连接中断，请拖动定位或重试|連接中斷，請拖動定位或重試|Disconnected. Drag to seek or retry.
+        部分目录未读取，请检查诊断记录|部分目錄未讀取，請檢查診斷記錄|Some folders are unreadable. See diagnostics.
+        可在录像页切换到手机本地|可在錄影頁切換到手機本機|Choose On phone in Recordings for local editing
+        默认不开放网络访问|預設不開放網路訪問|Network access starts off
+        已保存到相册，请在配对后删除二维码|已保存到相冊，請在配對后刪除QR 碼|Saved to gallery. Delete the QR after pairing.
+        大小未知|大小未知|Unknown size
+        请先开启热点或连接 Wi-Fi|請先開啟熱點或連接 Wi-Fi|Turn on the hotspot or join Wi-Fi
+        请使用文件夹授权|請使用資料夾授權|Choose a folder instead
+        下载到手机|下載到手機|Save to phone
+        选择目录|選擇目錄|Select folder
+        文件校验通过，已保存|檔案校驗通過，已保存|File verified and saved
+        请核对手机上的验证码|請核對手機上的驗證碼|Check this code on your phone
+        授权浏览本次录像列表、剪裁和下载成品。|授權瀏覽本次錄影列表、剪裁和下載成品。|Allow browsing, trimming and downloading exports.
+        保存失败|保存失敗|Could not save
+        查看视频|查看影片|Play video
+        相册|相冊|Gallery
+        最近 50 条|最近 50 條|Latest 50
+        剪裁|剪裁|Trimming
+        已保存|已保存|Saved
+        段无声视频|段無聲影片|silent clips
+        任务中断|任務中斷|Interrupted
+        剪裁失败|剪裁失敗|Export failed
+        不支持此画面布局|不支持此畫面布局|Unsupported video layout
+        音频无法解码|音頻無法解碼|Audio unavailable
+        仅预览，原片不变|僅預覽，原片不變|Preview only. Originals are unchanged.
+        """;
+        for(String line:data.split("\n")){
+            String[] parts=line.split("\\|");
+            words.put(parts[0],parts);
+        }
+    }
+    static String get(int language,String msg){
+        if(language==0||msg==null)return msg;
+        String[] parts=words.get(msg);
+        if(parts!=null)return parts[language];
+        if(msg.matches("(共享|可移动)\\d+")){
+            String prefix=msg.startsWith("共享")?"共享":"可移动";
+            return get(language,prefix)+" "+msg.substring(prefix.length());
+        }
+        if(msg.startsWith("剪裁 ")||msg.startsWith("已保存 ")||msg.startsWith("下载到手机")||
+           msg.startsWith("相册  /")||msg.contains("   ·   查看视频")||msg.startsWith("仅在驻车时使用  ·")){
+            for(String label:new String[]{"剪裁","已保存","段无声视频","下载到手机","相册","最近 50 条","查看视频",
+                "主画面","左上","左下","右上","右下","仅在驻车时使用","默认不开放网络访问","可在录像页切换到手机本地","原视频"})
+                msg=msg.replace(label,get(language,label));
+        }
+        return msg;
+    }
+}
