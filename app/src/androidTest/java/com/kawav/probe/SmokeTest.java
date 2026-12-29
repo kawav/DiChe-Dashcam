@@ -12,7 +12,13 @@ import java.util.zip.ZipFile;
 /** Local instrumentation only. This runner is excluded from the distributed APK. */
 public final class SmokeTest extends Instrumentation {
     private String suite;
-    @Override public void onCreate(Bundle args) { super.onCreate(args); suite=args==null?null:args.getString("suite"); start(); }
+    private UpdateTest updates;
+    boolean captureUpdates;
+    @Override public void callActivityOnCreate(Activity activity,Bundle state){
+        if(updates!=null&&activity instanceof HomeActivity home)home.releaseSource=updates;
+        super.callActivityOnCreate(activity,state);
+    }
+    @Override public void onCreate(Bundle args) { super.onCreate(args); captureUpdates=args!=null&&"yes".equals(args.getString("capture")); suite=args==null?null:args.getString("suite"); start(); }
     @Override public void onStart() {
         Context ctx=getTargetContext();
         Bundle out=new Bundle();
@@ -20,6 +26,11 @@ public final class SmokeTest extends Instrumentation {
         File dir=new File(ctx.getCacheDir(),"smoke");
         dir.mkdirs();
         try {
+            if("updates".equals(suite)){
+                updates=new UpdateTest(this);
+                out.putString("result",updates.run());
+                finish(Activity.RESULT_OK,out);return;
+            }
             if("link".equals(suite)) {
                 out.putString("result",LinkTest.run(ctx));
                 finish(Activity.RESULT_OK,out);return;

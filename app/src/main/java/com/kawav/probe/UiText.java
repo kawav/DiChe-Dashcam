@@ -8,6 +8,38 @@ final class UiText {
     static {
         String data="""
         迪车录像|迪車錄像|DiChe Dashcam
+        关于|關於|About
+        检查更新|檢查更新|Check for updates
+        发现新版本|發現新版本|Update available
+        查看更新|查看更新|Details
+        正在检查更新…|正在檢查更新…|Checking for updates…
+        已跳过|已略過|Skipped
+        未配置 GitHub 仓库|未設定 GitHub 儲存庫|No GitHub repository configured
+        无法检查更新，请联网后重试|無法檢查更新，請連網後重試|Could not check for updates. Check your connection and try again.
+        暂无正式版|暫無正式版|No stable release available
+        已是最新版本|已是最新版本|Up to date
+        当前版本|目前版本|Installed version
+        更新内容|更新內容|What’s new
+        此版本未提供更新说明|此版本未提供更新說明|No release notes provided
+        请前往发布页选择适用的安装包。|請前往發布頁選擇適用的安裝套件。|Visit the release page to choose a compatible APK.
+        跳过此版本|略過此版本|Skip this version
+        打开发布页|開啟發布頁|View release
+        下载更新|下載更新|Download update
+        感谢清单|感謝清單|Credits
+        项目|專案|Project
+        作者或团队|作者或團隊|Author or team
+        网址|網址|Website
+        访问|造訪|Visit
+        ZXing 团队|ZXing 團隊|ZXing team
+        FFmpeg 开发团队|FFmpeg 開發團隊|FFmpeg developers
+        FFmpeg 构建|FFmpeg 組建|FFmpeg builds
+        AOSP 社区|AOSP 社群|AOSP community
+        FFmpeg 仅用于开发和测试。|FFmpeg 僅用於開發與測試。|FFmpeg is used only for development and testing.
+        MIT 许可证|MIT 授權條款|MIT License
+        第三方许可|第三方授權|Third-party licenses
+        已复制链接|已複製連結|Link copied
+        复制链接|複製連結|Copy link
+        无法打开浏览器|無法開啟瀏覽器|No browser available
         下载当前视频|下載目前影片|Download this video
         若浏览器无法播放，请下载查看。iPhone 可在「文件」中打开。|若瀏覽器無法播放，請下載查看。iPhone 可在「檔案」中打開。|If playback fails, download the video. On iPhone, open it in Files.
         切换视频|切換影片|Choose another video
@@ -177,7 +209,6 @@ final class UiText {
         设为起点|設為起點|Set start
         设为终点|設為終點|Set end
         起点须早于终点|起點須早于終點|Start must precede end
-        最近 30 秒|最近 30 秒|Last 30s
         整段|整段|Full clip
         开始剪裁|開始剪裁|Export
         提交到车机|提交到車機|Send to car

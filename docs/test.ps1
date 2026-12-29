@@ -30,6 +30,9 @@ if ($permissions.Count -ne $allowed.Count -or (Compare-Object $allowed $permissi
 }
 $zip = [IO.Compression.ZipFile]::OpenRead($apkPath)
 try {
+    foreach ($resource in 'res/raw/mit.txt','res/raw/zxing.txt') {
+        if (!$zip.GetEntry($resource)) { throw "Missing packaged license: $resource" }
+    }
     $assets = @($zip.Entries | Where-Object FullName -Like 'assets/*')
     if ($assets.Count -ne 1 -or $assets[0].FullName -cne 'assets/test.mp4' -or $assets[0].Length -gt 2000000) {
         throw 'Expected only the generated test clip in assets/.'

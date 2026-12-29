@@ -45,7 +45,7 @@ if ($Release) {
     & "$tools/apksigner.bat" sign --ks $env:BYD_RELEASE_STORE --ks-key-alias $env:BYD_RELEASE_ALIAS --ks-pass env:BYD_STORE_PASSWORD --key-pass env:BYD_KEY_PASSWORD --v4-signing-enabled false --out $apk "$apkDir/$expectedFile"
     if ($LASTEXITCODE) { throw 'Release signing failed' }
 } else { Copy-Item -LiteralPath "$apkDir/$expectedFile" -Destination $apk }
-Copy-Item -LiteralPath "$PSScriptRoot/车机使用说明.txt" -Destination $out
+Copy-Item -LiteralPath "$PSScriptRoot/车机使用说明.txt","$root/LICENSE","$PSScriptRoot/ZXing-Core.txt" -Destination $out
 function Write-ProbeChecksum([string]$File) {
     $hash = (Get-FileHash -LiteralPath $File -Algorithm SHA256).Hash
     "$hash  $([IO.Path]::GetFileName($File))" | Set-Content -LiteralPath "$File.sha256" -Encoding ascii

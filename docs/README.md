@@ -35,13 +35,13 @@ pwsh -NoProfile -File .\docs\build.ps1
 1. [dependencies.ps1](dependencies.ps1) 检查 SDK、JDK 和 Wrapper，准备 `.cache/` 中的 FFmpeg 与 ffprobe。Android Studio 首次直接构建前，可单独运行它一次。
 2. [fixture.gradle](fixture.gradle) 在 Gradle 的 `preBuild` 前生成 `app/build/generated/probeAssets/test.mp4`。合成片为 3520×1080、25 FPS、5 秒，带网格、帧序号和四块不同颜色的副视角。该目录是主应用的素材来源。不要往里面放真实录像。
 3. [build.ps1](build.ps1) 使用仓库自带的 `gradlew.bat` 执行 `:app:assembleDebug` 和 `:app:lintDebug`，从输出元数据读取版本号，计算 APK 摘要并调用 [test.ps1](test.ps1)。
-4. 检查通过后，脚本将新建的交付目录压缩成 ZIP，并生成对应的 SHA-256。只复制应用 APK、校验文件和车机说明。已有同名输出会保留，脚本停止并提示选择新名称。
+4. 检查通过后，脚本将新建的交付目录压缩成 ZIP，并生成对应的 SHA-256。只复制应用 APK、校验文件、车机说明、MIT 许可证和 ZXing Core 许可。已有同名输出会保留，脚本停止并提示选择新名称。
 
 首次构建需要联网获取 Gradle、插件及工具。依赖已缓存后可运行以下命令进行干净构建，也可只复查成品。
 
 ```powershell
 pwsh -NoProfile -File .\docs\build.ps1 -Offline -Clean -Name DiLink-check
-pwsh -NoProfile -File .\docs\test.ps1 -Offline -Apk .\dist\DiLink-check\DiChe-v0.10.0-debug.apk
+pwsh -NoProfile -File .\docs\test.ps1 -Offline -Apk .\dist\DiLink-check\DiChe-v0.11.0-debug.apk
 ```
 
 `-Clean` 执行 Gradle 的 `clean`，原有 `dist/` 不受影响。`-Offline` 禁止工具下载并传入 Gradle 的 `--offline`，须先完成一次在线构建以缓存 Wrapper 发行包。省略 `-Name` 会按版本和时间生成目录名。
@@ -49,9 +49,11 @@ pwsh -NoProfile -File .\docs\test.ps1 -Offline -Apk .\dist\DiLink-check\DiChe-v0
 ```text
 dist/
   DiLink-check/
-    DiChe-v0.10.0-debug.apk
-    DiChe-v0.10.0-debug.apk.sha256
+    DiChe-v0.11.0-debug.apk
+    DiChe-v0.11.0-debug.apk.sha256
     车机使用说明.txt
+    LICENSE
+    ZXing-Core.txt
   DiLink-check.zip
   DiLink-check.zip.sha256
 ```
@@ -61,6 +63,20 @@ dist/
 ### 发布签名
 
 默认命令使用调试签名。正式渠道使用 `build.ps1 -Release`，先在本地安全配置 `BYD_RELEASE_STORE`（仓库外密钥库路径）、`BYD_RELEASE_ALIAS`、`BYD_STORE_PASSWORD` 和 `BYD_KEY_PASSWORD`。脚本调用 assembleRelease、lintRelease 和 zipalign，apksigner 从环境读取密码，签名后按非调试 APK 复验。复验该成品时给 `test.ps1` 传 `-Release`。不要在 Git、命令行参数或构建日志中写入密码。此处没有内置正式发布密钥。同包名换签名不能直接覆盖调试安装，先导出需要保留的诊断和旧版应用私有文件。
+
+## 发布和更新检查
+
+GitHub Releases 使用 `v主版本.次版本.修订号`，例如 `v0.11.0`。升级时同时递增 `versionCode`，保持签名一致。把更新内容写在 Release 正文，建议使用短段落和项目符号，应用以纯文本展示。将对应 APK 单独附到正式 Release，保留构建脚本生成的名称。仅推送源码或只创建标签不会触发更新提醒。
+
+启动时在独立线程读取 [GitHub 最新正式版接口](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)。稳定版按三个数字分段比较。调试包查找 `DiChe-v0.11.0-debug.apk`，正式包查找 `DiChe-v0.11.0-release.apk`，版本号随目标版本变化。无匹配时打开该版本发布页。下载链接按仓库、标签和文件名构造。不会从更新正文提取链接，也不会自动下载安装。自定义仓库需使用 `https://github.com/owner/repo` 形式，其他地址会禁用检查。
+
+[UpdateTest](../app/src/androidTest/java/com/kawav/probe/UpdateTest.java) 在测试 APK 内模拟版本，不创建线上 Release。双端回归包含该项。单独测试请在已部署的专用模拟器执行
+
+```powershell
+adb -s <模拟器序列号> shell am instrument -w -e suite updates com.kawav.byddashcamsplitter.probe.test/com.kawav.probe.SmokeTest
+```
+
+[MIT 许可证](../LICENSE) 与 [ZXing Core 第三方许可](ZXing-Core.txt) 由 Gradle 从仓库生成离线资源，并随 ZIP 分发。更换二维码依赖时同步更新许可。
 
 ## 自动检查与设备测试
 

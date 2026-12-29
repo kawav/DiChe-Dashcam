@@ -9,7 +9,7 @@ const sections=source.split(/^## /m);
 const [title,intro]=sections.shift().split('\n').filter(Boolean);
 const ids=new Set();
 function render(line){
-  const m=line.match(/^- \[ \] ([A-F]\d+) (.+)$/);
+  const m=line.match(/^- \[ \] ([A-F]\d+[a-z]?) (.+)$/);
   if(!m)return '<p>'+escape(line)+'</p>';
   const [,id,task]=m;
   if(ids.has(id))throw Error('Duplicate '+id);

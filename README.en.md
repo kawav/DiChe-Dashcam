@@ -4,7 +4,7 @@
 
 Trim multi-camera dashcam footage on an Android head unit or phone. Scan a QR code to watch and save clips in a mobile browser.
 
-[简体中文](README.md) · **English**　｜　v0.10.0 beta · Android 6.0+
+[简体中文](README.md) · **English**　｜　v0.11.0 beta · Android 6.0+
 
 [Build and test guide in Chinese](docs/README.md)
 
@@ -21,7 +21,7 @@ Video processing stays on the device. Connect your phone to the car hotspot or p
 
 ## Get the app
 
-If the app is already on the head unit, open the connection screen and scan the app download code with your Android phone. It serves a copy of the installed APK over the local network.
+The same debug-signed APK runs on both devices. If the app is already on the head unit, open the connection screen and scan the app download code with your Android phone. It serves a copy of the installed APK over the local network.
 
 For a first installation, build the debug APK on Windows. Install PowerShell 7.2+, JDK 17 or later, Android SDK Platform 36 and Build Tools 36.0.0. From the project root, run
 
@@ -29,14 +29,14 @@ For a first installation, build the debug APK on Windows. Install PowerShell 7.2
 pwsh -NoProfile -File .\docs\build.ps1
 ```
 
-The script downloads and verifies the required tools, generates a synthetic test video, builds the app and checks the APK. Find `DiChe-v0.10.0-debug.apk` in the newly created folder under `dist/`. A build signed with a different debug key may require a fresh installation.
+The script downloads and verifies the required tools, generates a synthetic test video, builds the app and checks the APK. Find `DiChe-v0.11.0-debug.apk` in the newly created folder under `dist/`. A build signed with a different debug key may require a fresh installation.
 
 ## Find and trim a recording
 
 1. Choose the device role in Settings if automatic detection picks the wrong layout. The main interface supports English, Simplified Chinese and Traditional Chinese. The diagnostic tool is in Chinese.
 2. On the head unit, grant folder access to `Recorder`. You can also configure separate folders for normal and emergency clips. With all-files access, the app can look for `Recorder/Normal` and `Recorder/Event` on accessible volumes.
 3. Scroll from newest to oldest, drag the right-hand handle to a time, or pick a day on the calendar. A dot marks days with emergency recordings. Toggle normal and emergency filters independently. Tap ⓘ for file details.
-4. Open a completed recording. Tap the picture to play or pause. Drag the range handles or set the start and end during playback. The 0.1× to 5× speed control affects preview only. Local audio starts muted.
+4. Open a completed recording. Tap the picture to play or pause. Drag the range handles or set the start and end during playback. Tap **Full clip** to restore the entire range. The 0.1× to 5× speed control affects preview only. Local audio starts muted.
 5. Select one or more cameras. Swipe or use the arrows to preview the original and the selected views. Start the export and keep the app in the foreground. The jobs screen shows progress and lets you cancel or open a result.
 
 Exports are **silent MP4 files**. Android 10 and later save them in `Movies/DiChe_split`. Older versions use the app-specific Movies directory. The app leaves the source files intact.
@@ -77,8 +77,18 @@ Open the export manager under jobs to filter by age, size or transfer status. A 
 
 Both devices can export a diagnostic ZIP from Settings. The archive can contain operation logs, storage statistics, system details and any optional screenshots, clips or attachments you select. Review the contents before sharing. Keep private recordings, codes and diagnostic archives out of public issues and commits.
 
+## About and updates
+
+The bottom of Settings links to the project overview, credits and offline licenses. Tap a link to open it or hold to copy.
+
+At launch the app checks GitHub once for the latest stable release. The request includes no recordings, paths, diagnostic logs or device IDs. Editing works offline. Tap the banner to read release notes, download a matching APK in your browser or skip that version. A manual check still shows skipped versions. If there is no matching APK, the app offers the release page instead.
+
 ## Development
 
 The app uses Java 17, Android media APIs and ZXing. FFmpeg generates and verifies test footage on the development computer. After preparing dedicated emulators, run `pwsh -NoProfile -File .\docs\test-all.ps1 -Visible` for a two-device regression test. This installs test builds.
 
 [Build and testing guide (Chinese)](docs/README.md) · [In-car checklist (Chinese)](docs/实车测试清单.md) · [Windows project](https://github.com/kawav/BYD-Dashcam-Splitter)
+
+## License
+
+Original DiChe Dashcam code is available under the [MIT License](LICENSE). QR features use ZXing Core 3.5.3. See [third-party notices](docs/ZXing-Core.txt). Development tools and third-party components retain their respective licenses.

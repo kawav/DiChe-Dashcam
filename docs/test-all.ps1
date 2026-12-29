@@ -8,6 +8,13 @@ $results=[ordered]@{}
 try {
     & "$PSScriptRoot/deploy.ps1" -Offline:$Offline -SkipBuild:$SkipBuild -Smoke
     $results.media='PASS'
+    foreach($target in 'BYD-Vehicle','BYD-Mobile'){
+        $id=Get-ProjectSerial $target
+        $check=Invoke-Device $id shell am instrument -w -e suite updates com.kawav.byddashcamsplitter.probe.test/com.kawav.probe.SmokeTest
+        $check
+        if(!($check -match 'INSTRUMENTATION_CODE: -1') -or !($check -match 'PASS updates')){throw "Update regression failed on $target"}
+    }
+    $results.updates='PASS'
     & "$PSScriptRoot/prepare-samples.ps1"
     $results.samples='PASS'
     & "$PSScriptRoot/test-network.ps1"
@@ -20,7 +27,7 @@ try {
     if(!($out -match 'INSTRUMENTATION_CODE: -1') -or !($out -match 'PASS TLS')){throw 'Link regression failed'}
     $results.link='PASS'
 } finally {
-    foreach($stage in 'media','samples','direct','http','link'){
+    foreach($stage in 'media','updates','samples','direct','http','link'){
         if(!$results.Contains($stage)){$results[$stage]='NOT RUN'}
     }
     $first=$results.Keys | Where-Object {$results[$_] -eq 'NOT RUN'} | Select-Object -First 1

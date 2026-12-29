@@ -86,7 +86,13 @@ final class ClipEditor {
             a.alert().setTitle(t("操作说明")).setMessage(t("点画面播放或暂停。左上角调倍速，点倍率恢复 1×。右上角或滑动切换原视频和已选视角。取消全部视角即可导出完整画面。五向副视角可实时预览拉伸与状态栏。倍速和音量只影响预览。"))
                 .setPositiveButton(t("完成"),null).show();
         });
-        help.setLayoutParams(new LinearLayout.LayoutParams(dp(50),dp(50)));hint(help,"操作说明");
+        top.setBaselineAligned(false);
+        LinearLayout.LayoutParams helpSize=new LinearLayout.LayoutParams(dp(a.wide?54:48),dp(a.wide?54:48));
+        helpSize.leftMargin=dp(9);
+        help.setLayoutParams(helpSize);hint(help,"操作说明");
+        for(int i=0;i<top.getChildCount();i++)
+            ((LinearLayout.LayoutParams)top.getChildAt(i).getLayoutParams()).topMargin=0;
+        top.setPadding(0,dp(6),0,0);
         if(a.wide){
             back.setLayoutParams(new LinearLayout.LayoutParams(dp(150),dp(54)));
             details.setLayoutParams(new LinearLayout.LayoutParams(dp(170),dp(54)));
@@ -196,9 +202,8 @@ final class ClipEditor {
         LinearLayout points=a.group(trim,true,false);
         a.button(points,"设为起点",false,()->{if(position<to)from=position;else a.toast("起点须早于终点");pause();update();});
         a.button(points,"设为终点",false,()->{if(position>from)to=position;else a.toast("起点须早于终点");pause();update();});
-        LinearLayout quick=a.wide?points:a.group(trim,true,false);
-        a.button(quick,"最近 30 秒",false,()->{from=Math.max(0,length-30000);to=length;seek(from);});
-        a.button(quick,"整段",false,()->{from=0;to=length;seek(0);});
+        a.button(points,"整段",false,()->{from=0;to=length;seek(0);});
+        a.equalButtons(points);
         tools=a.group(row,false,true);
         if(a.wide){
             ((LinearLayout.LayoutParams)tools.getLayoutParams()).leftMargin=dp(18);
@@ -289,7 +294,10 @@ final class ClipEditor {
         views.clear();LinearLayout row=null;
         for(int i=0;i<boxes.length;i++){
             int n=i;
-            if(i==0||(i+boxes.length)%2==0)row=a.group(p,true,false);
+            if(i==0||(i+boxes.length)%2==0){
+                if(row!=null)a.equalButtons(row);
+                row=a.group(p,true,false);
+            }
             views.add(a.button(row,name(i),false,()->{
                 mask^=1<<n;
                 if(mask==0)angle=-1;
@@ -298,6 +306,7 @@ final class ClipEditor {
                 draw();
             }));
         }
+        if(row!=null)a.equalButtons(row);
         a.text(p,"不选视角时导出原视频",14,a.MUTED,false);
         if(width==3520){
             stretchBox=option(p,"导出为 16:9",stretch);

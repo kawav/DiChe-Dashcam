@@ -50,6 +50,8 @@ public final class HomeActivity extends Activity {
     private SharedPreferences prefs;
     boolean car,wide,waiting,foreground,busy,polling;
     private int tab;
+    ReleaseInfo.Source releaseSource=ReleaseInfo::latest;
+    AppInfoPanel infoPanel;
     private LinearLayout body;
     private TextView note,progressLabel;
     private ProgressBar bar;
@@ -90,6 +92,11 @@ public final class HomeActivity extends Activity {
         b.setOnLongClickListener(v->{toast(b.getText().toString());return true;});
         b.setOnClickListener(v->{Events.record(this,"点击 "+(msg.isEmpty()?b.getText():msg));action.run();});add(p,b,9);return b;
     }
+    // Measure the tallest label, then give its siblings the same touch target.
+    void equalButtons(LinearLayout row){
+        row.setBaselineAligned(false);
+        for(int i=0;i<row.getChildCount();i++)row.getChildAt(i).getLayoutParams().height=-1;
+    }
     void toast(String s){Toast.makeText(this,t(s),Toast.LENGTH_LONG).show();}
     private void message(String s){lastStatus=t(s);if(note!=null){note.setText(lastStatus);note.setVisibility(s.isEmpty()?View.GONE:View.VISIBLE);}}
     String size(long n){return n<=0?t("大小未知"):String.format(Locale.US,"%.1f MiB",n/1048576.0);}
@@ -129,6 +136,7 @@ public final class HomeActivity extends Activity {
         changes.addDataScheme("file");
         registerReceiver(storageChanges,changes);
         prefs=getSharedPreferences("role",0);
+        infoPanel=new AppInfoPanel(this,prefs,releaseSource);
         String model=(Build.MODEL+" "+Build.DEVICE).toLowerCase(Locale.ROOT);
         String brand=(Build.MANUFACTURER+" "+Build.BRAND).toLowerCase(Locale.ROOT);
         autoVehicle=brand.contains("byd")&&model.contains("dilink");
@@ -140,11 +148,13 @@ public final class HomeActivity extends Activity {
         Events.record(this,"启动 "+BuildConfig.VERSION_NAME+" role="+(car?"vehicle":"mobile"));
         render();
         refresh();
+        infoPanel.check(false);
     }
     @Override public void onConfigurationChanged(Configuration c) {super.onConfigurationChanged(c);render();}
     @Override protected void onResume(){super.onResume();foreground=true;main.post(tick);if(pausedOnce&&car&&tab==0&&!busy&&current==null&&sourcePanel==null)refresh();pausedOnce=false;}
     @Override protected void onPause(){if(current!=null)current.pause();pausedOnce=true;foreground=false;main.removeCallbacks(tick);super.onPause();}
     @Override protected void onDestroy(){
+        infoPanel.close();
         unregisterReceiver(storageChanges);
         shutdown();worker.shutdownNow();main.removeCallbacksAndMessages(null);
         if(current!=null)current.close();if(sourcePanel!=null)sourcePanel.cancel();thumbnails.shutdownNow();paging.shutdownNow();
@@ -222,6 +232,7 @@ public final class HomeActivity extends Activity {
         LinearLayout center=group(page,false,false);
         if(!wide)center.setLayoutParams(new LinearLayout.LayoutParams(-1,0,1));
         else center.setLayoutParams(new LinearLayout.LayoutParams(0,-1,1));
+        infoPanel.attach(center,tab==3);
         body=group(null,false,false);
         if(tab<2){
             lists=group(null,false,false);center.addView(lists,new LinearLayout.LayoutParams(-1,0,1));
@@ -247,6 +258,7 @@ public final class HomeActivity extends Activity {
             if(title.equals("应用语言"))b.setText(names[i]);
             b.setSelected(i==chosen);
         }
+        equalButtons(row);
     }
     void confirm(String title,String detail,Runnable accept){
         alert().setTitle(t(title)).setMessage(t(detail)).setNegativeButton(t("取消"),null)
@@ -285,11 +297,24 @@ public final class HomeActivity extends Activity {
         }
         LinearLayout log=group(tools,false,true);
         text(log,"诊断与日志",20,INK,true);
-        text(log,t("环境检测、试切和导出诊断包")+"  ·  v"+BuildConfig.VERSION_NAME,15,MUTED,false);
+        text(log,"环境检测、试切和导出诊断包",15,MUTED,false);
         button(log,"打开诊断",false,()->{
             if(server!=null){toast("请先在连接页停止共享");return;}
             startActivityForResult(new Intent(this,MainActivity.class),DIAG);
         });
+        if(wide&&car){
+            alignSettingsCards(tools);
+            alignSettingsCards(row);
+        }
+        infoPanel.settings(body);
+    }
+    private void alignSettingsCards(LinearLayout panels){
+        panels.setBaselineAligned(false);
+        for(int i=0;i<panels.getChildCount();i++){
+            LinearLayout panel=(LinearLayout)panels.getChildAt(i);
+            panel.getLayoutParams().height=-1;
+            panel.addView(new View(this),panel.getChildCount()-1,new LinearLayout.LayoutParams(-1,0,1));
+        }
     }
     private void directory(){
         if(busy||jobs.busy()){toast("请先结束当前操作");return;}
@@ -418,7 +443,8 @@ public final class HomeActivity extends Activity {
         Button b=button(row,prev?"‹":"›",false,()->applyFilter(filter,key));
         b.setContentDescription(t(prev?"上一录像日":"下一录像日"));b.setTextSize(24);
         b.setEnabled(key!=null);b.setAlpha(key==null?.35f:1f);
-        b.setLayoutParams(new LinearLayout.LayoutParams(dp(wide?64:46),dp(wide?60:48)));
+        LinearLayout.LayoutParams lp=(LinearLayout.LayoutParams)b.getLayoutParams();
+        lp.width=dp(wide?64:48);lp.height=dp(wide?60:48);lp.weight=0;
     }
     private void library(){
         modeSwitch();
@@ -430,7 +456,8 @@ public final class HomeActivity extends Activity {
         }
         Timeline axis=local?Timeline.local(items,filter,day):remoteAxis;
         int count=axis.times.size();
-        LinearLayout header=group(body,true,false);header.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout header=group(body,true,false);
+        if(car)header.setGravity(Gravity.CENTER_VERTICAL);
         if(!car&&local){
             String folder=RecordingSources.mobileFolder(this);
             button(header,folder.isEmpty()?"选择目录":"更换目录",true,()->pick(MOBILE_TREE,null));
@@ -453,8 +480,9 @@ public final class HomeActivity extends Activity {
         }
         if(!car)button(header,"刷新",false,this::refresh);
         header.setBaselineAligned(false);
+        if(!car&&local)equalButtons(header);
         LinearLayout controls=group(body,wide,false);
-        LinearLayout dates=group(controls,true,false);dates.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout dates=group(controls,true,false);
         String newest=axis.days.isEmpty()?null:axis.days.lastKey();
         dates.setBaselineAligned(false);
         neighbor(dates,day.isEmpty()?newest:axis.days.lowerKey(day),true);
@@ -466,6 +494,7 @@ public final class HomeActivity extends Activity {
             boolean checked=(filter&bit)!=0;
             button(types,(checked?"✓  ":"")+t(bit==2?"普通录像":"紧急录像")+" "+(bit==2?axis.normal:axis.events),checked,()->applyFilter(filter^bit,day));
         }
+        equalButtons(types);
         if(!car&&local)text(body,count+"  ·  "+RecordingSources.display(RecordingSources.mobileFolder(this)),13,MUTED,false).setSingleLine();
         if(count==0){
             LinearLayout card=group(body,false,true);
@@ -854,7 +883,7 @@ public final class HomeActivity extends Activity {
                 text(app,t("迪车录像")+"  v"+BuildConfig.VERSION_NAME,17,INK,true);
                 text(app,"行车录像多视角剪裁，支持手机遥控与扫码保存。",14,MUTED,false);
                 TextView repo=text(app,t(WebShare.repoLabel())+"  ↗\n"+WebShare.repo(),14,ACCENT,true);
-                repo.setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(WebShare.repo())));}catch(Exception e){toast(WebShare.repo());}});
+                infoPanel.link(repo,WebShare.repo());
             }
             return;
         }
