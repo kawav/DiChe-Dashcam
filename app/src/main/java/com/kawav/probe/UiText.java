@@ -139,7 +139,6 @@ final class UiText {
         创建共享|建立共享|Starting session
         已选成品|已選成品|Selected exports
         手机遥控|手機遙控|Phone remote
-        连接同一热点，用浏览器扫码播放或下载。|連接相同熱點，用瀏覽器掃碼播放或下載。|Join the same hotspot. Scan to play or download.
         请用手机应用扫描配对码，核对两端验证码。|請用手機應用程式掃描配對碼，核對兩端驗證碼。|Scan the pairing QR in the phone app, then compare codes.
         等待接入|等待連線|Waiting for a connection
         连不上？切换地址|連不上？切換位址|Can’t connect? Switch address
@@ -345,14 +344,20 @@ final class UiText {
         无需安装应用。车机剪裁完成后，选择允许手机扫码下载的成品。|無需安裝應用。車機剪裁完成后，選擇允許手機掃碼下載的成品。|No app required. Select exports for QR download after trimming.
         选择成品|選擇成品|Choose exports
         用内置短片测试下载|用內置短片測試下載|Test with sample clip
-        01   加入车机热点|01   加入車機熱點|01   Join the car hotspot
-        让手机连上车机 Wi-Fi，然后在车机的「连接」页选择「生成配对码」。|讓手機連上車機 Wi-Fi，然后在車機的「連接」頁選擇「生成配對碼」。|Join the car Wi-Fi. On the car, open Connect and choose Create pairing code.
-        02   识别配对码|02   識別配對碼|02   Read the pairing code
-        支持相机扫码，也可以选择已保存的二维码图片。|支持相機掃碼，也可以選擇已保存的QR 碼圖片。|Scan with your camera or select a saved QR code.
         扫一扫|掃一掃|Scan QR
         从相册识别|從相冊識別|Choose from gallery
         选择热点或 Wi-Fi 地址|選擇熱點或 Wi-Fi 地址|Select Wi-Fi address
         开启|開啟|Start
+        先连接手机和车机，任选一种方式|先連接手機和車機，任選一種方式|Connect your phone and head unit in one of these ways
+        使用手车互联连接手机|使用手車互聯連接手機|Use the car’s phone integration
+        车机开热点，手机连此热点|車機開熱點，手機連此熱點|Join the head unit’s hotspot on your phone
+        手机和车机连同一 Wi-Fi|手機和車機連同一 Wi-Fi|Join the same Wi-Fi network on both devices
+        连好后，用手机相机扫码，在浏览器中播放或下载。|連好後，用手機相機掃碼，在瀏覽器中播放或下載。|Once connected, scan with the phone camera to play or download in a browser.
+        连接后，扫描车机配对码|連接後，掃描車機配對碼|Then scan the pairing code
+        在车机「连接」页点「生成配对码」，再用下方按钮扫码或从相册识别。|在車機「連接」頁點「產生配對碼」，再用下方按鈕掃碼或從相簿辨識。|On the head unit, open Connect and tap Create pairing code. Scan it below or select a saved image.
+        请先按上方提示连接手机和车机|請先按上方提示連接手機和車機|Connect your phone and head unit as shown above
+        手机下载前，任选一种连接方式：手车互联、手机连车机热点，或两端连同一 Wi-Fi。|手機下載前，任選一種連接方式：手車互聯、手機連車機熱點，或兩端連同一 Wi-Fi。|To download, use phone integration, join the car hotspot or connect both devices to the same Wi-Fi.
+        下载时请保持手机与车机连接。|下載時請保持手機與車機連接。|Stay connected to the head unit until the download finishes.
         扫码下载|掃碼下載|QR download
         Android 已配对|Android 已配對|Android paired
         Android 配对码|Android 配對碼|Android pairing
@@ -389,7 +394,6 @@ final class UiText {
         默认不开放网络访问|預設不開放網路訪問|Network access starts off
         已保存到相册，请在配对后删除二维码|已保存到相冊，請在配對后刪除QR 碼|Saved to gallery. Delete the QR after pairing.
         大小未知|大小未知|Unknown size
-        请先开启热点或连接 Wi-Fi|請先開啟熱點或連接 Wi-Fi|Turn on the hotspot or join Wi-Fi
         请使用文件夹授权|請使用資料夾授權|Choose a folder instead
         下载到手机|下載到手機|Save to phone
         选择目录|選擇目錄|Select folder

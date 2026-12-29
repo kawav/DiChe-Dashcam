@@ -41,7 +41,7 @@ pwsh -NoProfile -File .\docs\build.ps1
 
 ```powershell
 pwsh -NoProfile -File .\docs\build.ps1 -Offline -Clean -Name DiLink-check
-pwsh -NoProfile -File .\docs\test.ps1 -Offline -Apk .\dist\DiLink-check\DiChe-v0.12.0-debug.apk
+pwsh -NoProfile -File .\docs\test.ps1 -Offline -Apk .\dist\DiLink-check\DiChe-v0.13.0-debug.apk
 ```
 
 `-Clean` 执行 Gradle 的 `clean`，原有 `dist/` 不受影响。`-Offline` 禁止工具下载并传入 Gradle 的 `--offline`，须先完成一次在线构建以缓存 Wrapper 发行包。省略 `-Name` 会按版本和时间生成目录名。
@@ -49,8 +49,8 @@ pwsh -NoProfile -File .\docs\test.ps1 -Offline -Apk .\dist\DiLink-check\DiChe-v0
 ```text
 dist/
   DiLink-check/
-    DiChe-v0.12.0-debug.apk
-    DiChe-v0.12.0-debug.apk.sha256
+    DiChe-v0.13.0-debug.apk
+    DiChe-v0.13.0-debug.apk.sha256
     车机使用说明.txt
     LICENSE
     ZXing-Core.txt
@@ -72,7 +72,7 @@ v0.11.0 开始采用长期签名。发布前请用 `apksigner verify --print-cer
 
 GitHub Releases 使用 `v主版本.次版本.修订号`，例如 `v0.11.0`。升级时同时递增 `versionCode`，保持签名一致。把更新内容写在 Release 正文，建议使用短段落和项目符号，应用以纯文本展示。将对应 APK 单独附到正式 Release，保留构建脚本生成的名称。仅推送源码或只创建标签不会触发更新提醒。
 
-启动时在独立线程读取 [GitHub 最新正式版接口](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)。稳定版按三个数字分段比较。调试包查找 `DiChe-v0.12.0-debug.apk`，正式包查找 `DiChe-v0.12.0-release.apk`，版本号随目标版本变化。无匹配时打开该版本发布页。下载链接按仓库、标签和文件名构造。不会从更新正文提取链接。v0.13.0 起，用户选择「下载并安装」后，应用在私有缓存中下载 APK，校验 Release 附件的 size 与 digest、包名、签名和版本，再调用系统安装器。附件缺少 SHA-256 时仅提供发布页入口。首次授权和覆盖升级测试见 [更新验证](verification-0.13.md)。自定义仓库需使用 `https://github.com/owner/repo` 形式，其他地址会禁用检查。
+启动时在独立线程读取 [GitHub 最新正式版接口](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)。稳定版按三个数字分段比较。调试包查找 `DiChe-v0.13.0-debug.apk`，正式包查找 `DiChe-v0.13.0-release.apk`，版本号随目标版本变化。无匹配时打开该版本发布页。下载链接按仓库、标签和文件名构造。不会从更新正文提取链接。v0.13.0 起，用户选择「下载并安装」后，应用在私有缓存中下载 APK，校验 Release 附件的 size 与 digest、包名、签名和版本，再调用系统安装器。附件缺少 SHA-256 时仅提供发布页入口。首次授权和覆盖升级测试见 [更新验证](verification-0.13.md)。自定义仓库需使用 `https://github.com/owner/repo` 形式，其他地址会禁用检查。
 
 [UpdateTest](../app/src/androidTest/java/com/kawav/probe/UpdateTest.java) 在测试 APK 内模拟版本，不创建线上 Release。双端回归包含该项。单独测试请在已部署的专用模拟器执行
 
@@ -169,4 +169,4 @@ git diff --cached --check
 git diff --cached --stat
 ```
 
-第二条命令应无输出。只提交源码、Wrapper、脚本、文档和已检查的合成素材演示。首页引用 `docs/media/` 中的剪裁演示、双端批量删除录屏及动图。更新演示时，请检查全部画面和媒体元数据，避开系统通知、二维码、连接地址和真实录像。首次公开前请同时检查所有待推送提交的作者、提交者、提交说明和历史文件。
+第二条命令应无输出。只提交源码、Wrapper、脚本、文档和已检查的合成素材演示。首页引用 `docs/media/` 中的基础演示 MP4 和对应动图，其他测试录屏只保留在仓库外。更新演示时，请检查全部画面和媒体元数据，避开系统通知、二维码、连接地址和真实录像。首次公开前请同时检查所有待推送提交的作者、提交者、提交说明和历史文件。

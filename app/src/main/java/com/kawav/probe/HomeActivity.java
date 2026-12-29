@@ -794,6 +794,7 @@ public final class HomeActivity extends Activity {
         }
         if(remoteMode && phone!=null && task!=null){
             JSONArray files=task.optJSONArray("outputs");
+            if(files!=null&&files.length()>0)text(body,"下载时请保持手机与车机连接。",15,MUTED,false);
             for(int i=0;files!=null && i<files.length();i++){
                 JSONObject entry=files.optJSONObject(i);
                 LinearLayout box=group(body,false,true);
@@ -811,6 +812,8 @@ public final class HomeActivity extends Activity {
         long bytes=0;for(Movies.Entry e:entries)bytes+=e.bytes;
         text(body,(Build.VERSION.SDK_INT>=29?Movies.DIR:"Movies")+"   ·   "+entries.size()+"   ·   "+(bytes==0?"0 MiB":size(bytes)),14,MUTED,false);
         if(!entries.isEmpty()){
+            if(car&&wide&&getResources().getConfiguration().screenHeightDp>=600)
+                text(body,"手机下载前，任选一种连接方式：手车互联、手机连车机热点，或两端连同一 Wi-Fi。",15,ACCENT,true);
             LinearLayout tools=group(body,true,false);
             if(car)button(tools,"选择成品并生成下载码",true,()->share(entries));
             button(tools,"管理成品",false,()->async("管理成品",()->{
@@ -888,7 +891,7 @@ public final class HomeActivity extends Activity {
                 if(server!=current)return;
                 Events.record(this,"手动切换接口");listen(addresses.get(i),files);
             }).show();
-        }catch(Exception e){Events.failure(this,"获取地址",e);toast("请先开启热点或连接 Wi-Fi");}
+        }catch(Exception e){Events.failure(this,"获取地址",e);toast("请先按上方提示连接手机和车机");}
     }
     private void listen(InetAddress forced,List<Movies.Entry> files){
         if(busy)return;
@@ -917,7 +920,7 @@ public final class HomeActivity extends Activity {
                     Events.failure(this,"绑定失败 "+LocalServer.nic(address),e);
                 }
             }
-            return ()->toast("请先开启热点或连接 Wi-Fi");
+            return ()->toast("请先按上方提示连接手机和车机");
         });
     }
     private void approve(String code){
@@ -937,8 +940,21 @@ public final class HomeActivity extends Activity {
         Bitmap image=qr;
         async("保存二维码",()->{Codes.save(this,image);return ()->toast("已保存到相册，请在配对后删除二维码");});
     }
+    // Keep the alternatives visible when a user opens a QR directly from Tasks.
+    private void connectionGuide(LinearLayout parent){
+        LinearLayout guide=group(parent,false,true);
+        guide.setBackground(fill(SOFT,18));
+        text(guide,"先连接手机和车机，任选一种方式",18,ACCENT,true);
+        LinearLayout choices=group(guide,wide,false);
+        String[] methods={"使用手车互联连接手机","车机开热点，手机连此热点","手机和车机连同一 Wi-Fi"};
+        for(int i=0;i<methods.length;i++){
+            TextView line=text(choices,(i+1)+"   "+t(methods[i]),16,INK,false);
+            if(wide)line.setGravity(Gravity.CENTER_VERTICAL);
+        }
+    }
     private void connect(){
         text(body,car?"手机互联":"连接车机",24,INK,true);
+        if(car&&(server==null||qr!=null))connectionGuide(body);
         if(car && server!=null) {
             boolean web=server instanceof WebShare;
             LinearLayout row=group(body,wide,false);
@@ -952,7 +968,7 @@ public final class HomeActivity extends Activity {
             LinearLayout info=group(row,false,true);
             text(info,web?t("已选成品")+"  "+((WebShare)server).files.size():qr==null?t("Android 已配对"):t("手机遥控"),21,ACCENT,true);
             text(info,server.iface+"  ·  "+server.host,16,INK,true);
-            text(info,web?"连接同一热点，用浏览器扫码播放或下载。":qr==null?"已授权该手机，任务页可查看剪裁进度。":"请用手机应用扫描配对码，核对两端验证码。",16,MUTED,false);
+            text(info,web?"连好后，用手机相机扫码，在浏览器中播放或下载。":qr==null?"已授权该手机，任务页可查看剪裁进度。":"请用手机应用扫描配对码，核对两端验证码。",16,MUTED,false);
             access=text(info,"等待接入",15,MUTED,true);
             button(info,"连不上？切换地址",false,this::changeAddress);
             button(info,"停止共享",true,()->{shutdown();render();});
@@ -978,13 +994,15 @@ public final class HomeActivity extends Activity {
             return;
         }
         LinearLayout row=group(body,wide,false);
-        LinearLayout first=group(row,false,true);
-        text(first,car?"Android 手机遥控":"01   加入车机热点",19,ACCENT,true);
-        text(first,car?"允许手机浏览已授权的录像并提交剪裁，原文件保留在车机上。":"让手机连上车机 Wi-Fi，然后在车机的「连接」页选择「生成配对码」。",16,INK,false);
-        if(car)button(first,"生成配对码",true,()->chooseAddress(null));
+        if(car){
+            LinearLayout first=group(row,false,true);
+            text(first,"Android 手机遥控",19,ACCENT,true);
+            text(first,"允许手机浏览已授权的录像并提交剪裁，原文件保留在车机上。",16,INK,false);
+            button(first,"生成配对码",true,()->chooseAddress(null));
+        }else connectionGuide(row);
         LinearLayout second=group(row,false,true);
-        text(second,car?"网页下载":"02   识别配对码",19,ACCENT,true);
-        text(second,car?"无需安装应用。车机剪裁完成后，选择允许手机扫码下载的成品。":"支持相机扫码，也可以选择已保存的二维码图片。",16,INK,false);
+        text(second,car?"网页下载":"连接后，扫描车机配对码",19,ACCENT,true);
+        text(second,car?"无需安装应用。车机剪裁完成后，选择允许手机扫码下载的成品。":"在车机「连接」页点「生成配对码」，再用下方按钮扫码或从相册识别。",16,INK,false);
         if(car) {
             button(second,"选择成品",false,()->go(1));
             button(second,"用内置短片测试下载",false,()->async("准备内置短片",()->{

@@ -6,18 +6,49 @@ Trim multi-camera dashcam recordings on your Android head unit or phone. Scan a 
 
 [简体中文](README.md) · **English**　 ·　 Android 6.0+　 ·　 [MIT](LICENSE)
 
-[**Download v0.12.0 APK**](https://github.com/kawav/DiChe-Dashcam/releases/download/v0.12.0/DiChe-v0.12.0-release.apk)　 ·　 [Release notes and checksums](https://github.com/kawav/DiChe-Dashcam/releases/tag/v0.12.0)　 ·　 [User guide (Chinese)](docs/车机使用说明.txt)
+[**Download v0.13.0 APK**](https://github.com/kawav/DiChe-Dashcam/releases/download/v0.13.0/DiChe-v0.13.0-release.apk)　 ·　 [Release notes and checksums](https://github.com/kawav/DiChe-Dashcam/releases/tag/v0.13.0)　 ·　 [User guide (Chinese)](docs/车机使用说明.txt)
 
-One APK works on both devices. **Install directly over release-signed v0.11.0.** If you used a debug build, back up important exports and diagnostics outside the app folder, uninstall the debug build, then install this APK and grant folder access again.
+One APK works on both devices. **If you have a signed v0.11.0 or v0.12.0 release, download the APK above and install it over your current version.** Starting with v0.13.0, future downloads run inside the app. If you used a debug build, back up important exports and diagnostics outside the app folder, uninstall the debug build, then install this APK and grant folder access again.
+
+## Getting started
+
+[**Watch the full walkthrough · 1 min 23 sec**](https://raw.githubusercontent.com/kawav/DiChe-Dashcam/main/docs/media/diche-demo.mp4) or select the preview below.
+
+[![Choose a recording folder, filter by day, trim camera angles and save clips to your phone](docs/media/overview.gif)](https://raw.githubusercontent.com/kawav/DiChe-Dashcam/main/docs/media/diche-demo.mp4)
+
+| Time | What you’ll see |
+| --- | --- |
+| 00:00 | Set the recording folder and filter by date or type |
+| 00:14 | Preview angles, trim a range, export and check progress |
+| 00:39 | Connect your phone and edit a local clip from a folder or gallery |
+| 00:55 | Control the head unit from your phone or scan to watch and download in a browser |
+
+This walkthrough uses emulators and synthetic recordings. The final remote and browser segments use v0.10.0 footage. Some controls have since moved.
+
+## In-app updates · v0.13.0
+
+Tap the banner and choose **Download & install**. Minimize the dialog to track progress at the top. The app verifies the APK and opens the system installer. Allow installs from this source if prompted, return to the app and confirm the update in Android.
+
+## Batch deletion
+
+Long-press the first clip, tap Range and choose the last clip.
 
 ## Choose how to work
+
+**Before pairing or downloading, connect your phone and head unit in one of three ways.**
+
+1. Use the car’s phone integration feature.
+2. Enable the hotspot on the head unit and join it from the phone.
+3. Connect both devices to the same Wi-Fi network with device-to-device access.
+
+Scan after connecting. If the network isolates devices, try the car hotspot and generate a new code.
 
 | Task | Steps |
 | --- | --- |
 | Trim on the head unit | Park first. In Settings, choose the card’s `Recorder` folder. The default folders are `Recorder/Normal` and `Recorder/Event`. You can set each folder separately. |
 | Trim on a phone | In local mode, choose a folder or open a video from the gallery. Tap **Open** to switch sources after granting access. |
-| Control the head unit from Android | Join its hotspot. Generate a pairing code on the head unit, scan it with the app and verify the matching code. The head unit processes your edits. |
-| Download to an iPhone or any browser | Share completed clips from Jobs. Connect to the same local network and scan the download code with the phone camera. Watch or save clips without installing the app. |
+| Control the head unit from Android | Generate a pairing code on the head unit, scan it with the app and verify the matching code. The head unit processes your edits. |
+| Download to an iPhone or any browser | Share completed clips from Jobs. Scan the download code with the phone camera. Watch or save clips without installing the app. |
 
 Override automatic device detection in Settings. If the phone cannot connect, switch the address on the head unit. Browser downloads use HTTP. Use a trusted network and stop sharing when finished.
 
@@ -43,10 +74,10 @@ Override automatic device detection in Settings. If the phone cannot connect, sw
 
 ## Updates and support
 
-The app checks GitHub for a new stable release at startup. You can turn this off or check manually in Settings. Starting with v0.13.0, tap the banner and choose **Download & install**. Allow installs from this source if prompted, then confirm the update in Android. Versions up to v0.12.0 require a manual APK upgrade first. Trimming works offline.
+The app checks GitHub for a new stable release at startup. You can turn this off or check manually in Settings. Trimming works offline.
 
 Export diagnostics from Settings if something goes wrong. Original footage is excluded by default. Review attachments for license plates, locations, QR codes and personal information before [opening an issue](https://github.com/kawav/DiChe-Dashcam/issues).
 
-[Build and signing guide](docs/README.md) · [Emulator tests](docs/verification-0.12.md) · [Vehicle checklist](docs/实车测试清单.md) · [Windows version](https://github.com/kawav/BYD-Dashcam-Splitter)
+[Build and signing guide](docs/README.md) · [Emulator tests](docs/verification-0.13.md) · [Vehicle checklist](docs/实车测试清单.md) · [Windows version](https://github.com/kawav/BYD-Dashcam-Splitter)
 
 Released under the [MIT License](LICENSE). QR codes use [ZXing Core](docs/ZXing-Core.txt).
