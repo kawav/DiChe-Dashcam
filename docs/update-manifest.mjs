@@ -24,9 +24,9 @@ assert.equal(matches[0].size,size);
 assert.equal(matches[0].digest,'sha256:'+sha256);
 const root=join(process.env.ANDROID_HOME||process.env.ANDROID_SDK_ROOT,'build-tools');
 const tools=join(root,readdirSync(root).filter(s=>/^\d+\.\d+\.\d+$/.test(s)).sort((a,b)=>a.localeCompare(b,'en',{numeric:true})).at(-1));
-const cert=execFileSync('java',['-jar',join(tools,'lib','apksigner.jar'),'verify','--print-certs',apk],{encoding:'utf8'});
-const signers=[...cert.matchAll(/^Signer #\d+ certificate SHA-256 digest: ([0-9a-f]+)/gm)];
-assert.deepEqual(signers.map(m=>m[1]),['a220df74dddde047393a3c69561180194a07b9a89b888a3dd81aefcea4f06bf3']);
+// Build Tools versions format the human-readable apksigner output differently.
+const cert=execFileSync('java',['-cp',join(tools,'lib','apksigner.jar'),'docs/VerifyRelease.java',apk],{encoding:'utf8'});
+assert.equal(cert.trim(),'a220df74dddde047393a3c69561180194a07b9a89b888a3dd81aefcea4f06bf3','Unexpected APK signer');
 const badging=execFileSync(join(tools,process.platform==='win32'?'aapt.exe':'aapt'),['dump','badging',apk],{encoding:'utf8'});
 assert(!/^application-debuggable/m.test(badging));
 const pkg=badging.match(/^package: name='com\.kawav\.byddashcamsplitter\.probe' versionCode='(\d+)' versionName='([^']+)'/m);
