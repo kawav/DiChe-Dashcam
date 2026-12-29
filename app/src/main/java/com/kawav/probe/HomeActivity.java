@@ -37,7 +37,9 @@ public final class HomeActivity extends Activity {
     private String day="";
     private Timeline remoteAxis;
     private LinearLayout lists;
-    private TimeList timeList;
+    TimeList timeList;
+    SelectionPanel selection;
+    private List<Movies.Entry> registered=Collections.emptyList();
     private final int[] positions=new int[2],tops=new int[2];
     private int listTab;
     private volatile WebShare installer;
@@ -151,9 +153,10 @@ public final class HomeActivity extends Activity {
         infoPanel.check(false);
     }
     @Override public void onConfigurationChanged(Configuration c) {super.onConfigurationChanged(c);render();}
-    @Override protected void onResume(){super.onResume();foreground=true;main.post(tick);if(pausedOnce&&car&&tab==0&&!busy&&current==null&&sourcePanel==null)refresh();pausedOnce=false;}
+    @Override protected void onResume(){super.onResume();foreground=true;main.post(tick);if(pausedOnce&&selection==null&&car&&tab==0&&!busy&&current==null&&sourcePanel==null)refresh();pausedOnce=false;}
     @Override protected void onPause(){if(current!=null)current.pause();pausedOnce=true;foreground=false;main.removeCallbacks(tick);super.onPause();}
     @Override protected void onDestroy(){
+        if(selection!=null)selection.end();
         infoPanel.close();
         unregisterReceiver(storageChanges);
         shutdown();worker.shutdownNow();main.removeCallbacksAndMessages(null);
@@ -162,6 +165,7 @@ public final class HomeActivity extends Activity {
     }
     @Override public void onBackPressed(){
         if(busy){toast("正在处理，请稍候");return;}
+        if(selection!=null){selection.back();return;}
         if(tab!=0) {go(0);return;}
         if(jobs.busy() || server!=null || phone!=null) {
             alert().setTitle(t("退出应用？")).setMessage(t("退出将断开连接。剪裁期间请留在前台。"))
@@ -207,6 +211,7 @@ public final class HomeActivity extends Activity {
     private LinearLayout navigation(){
         LinearLayout nav=group(null,!wide,false);
         nav.setGravity(Gravity.CENTER);nav.setBackgroundColor(PANEL);nav.setPadding(dp(8),dp(5),dp(8),dp(8));
+        if(selection!=null){selection.navigation(nav);return nav;}
         int[] icons={R.drawable.tab_library,R.drawable.tab_jobs,R.drawable.tab_link,R.drawable.tab_settings};
         for(int i=0;i<4;i++){
             int n=i;Button b=button(nav,TABS[i],tab==i,()->go(n));
@@ -216,7 +221,7 @@ public final class HomeActivity extends Activity {
         }
         return nav;
     }
-    private void render(){
+    void render(){
         if(timeList!=null&&timeList.list.getChildCount()>0){
             positions[listTab]=timeList.list.getFirstVisiblePosition();tops[listTab]=timeList.list.getChildAt(0).getTop();
         }
@@ -335,14 +340,15 @@ public final class HomeActivity extends Activity {
         revision++;images.evictAll();items.clear();resetLibrary();day="";filter=3;tab=0;render();refresh();
     }
     private void refresh(){
-        if(busy)return;
+        if(busy||selection!=null)return;
         if(!remoteMode) {
             String folder=car?null:RecordingSources.mobileFolder(this);
             if(!car&&folder.isEmpty())return;
             async("扫描录像",()->{
                 RecordingSources config=RecordingSources.load(this);
                 StorageIndex index=new StorageIndex(this,folder);index.scan();
-                return ()->{sources=config;lastIndex=index;items.clear();items.addAll(index.items);render();
+                List<Movies.Entry> exports=ExportStore.get(this).list();
+                return ()->{registered=exports;sources=config;lastIndex=index;items.clear();items.addAll(index.items);render();
                     if(index.partial || index.denied>0)message("部分目录未读取，请检查诊断记录");};
             });
         } else {
@@ -446,7 +452,41 @@ public final class HomeActivity extends Activity {
         LinearLayout.LayoutParams lp=(LinearLayout.LayoutParams)b.getLayoutParams();
         lp.width=dp(wide?64:48);lp.height=dp(wide?60:48);lp.weight=0;
     }
+    boolean canManage(){
+        if(remoteMode||waiting||current!=null||jobs.busy()||downloading||busy){toast("请先结束当前操作");return false;}
+        if(server!=null||starting!=null){toast("请先在连接页停止共享");return false;}
+        return true;
+    }
+    private void startSelection(StorageIndex.Item first){
+        if(selection!=null||!canManage())return;
+        RecordingBatch batch=new RecordingBatch(items,Timeline.local(items,filter,day),registered,System.currentTimeMillis());
+        if(first!=null&&!batch.eligible.contains(first)){
+            toast(batch.blocked.containsKey(first)?batch.blocked.get(first):"无法核实");return;
+        }
+        if(first!=null)batch.picked.add(first);
+        Events.record(this,"进入录像多选 available="+batch.eligible.size());
+        selection=new SelectionPanel(this,batch,dayName(day),filter);
+        message("");render();
+    }
+    void setLibraryPosition(int row,int top){
+        timeList=null;positions[0]=row;tops[0]=top;
+    }
+    void libraryPosition(int row,int top){setLibraryPosition(row,top);render();}
+    void leaveSelection(boolean scan){
+        selection.restore();selection.end();selection=null;render();
+        if(scan)refresh();
+    }
+    void removeDeleted(Set<StorageIndex.Item> deleted){
+        items.removeAll(deleted);images.evictAll();
+    }
     private void library(){
+        if(selection!=null){
+            selection.header(body);
+            RecordingBatch batch=selection.batch;
+            List<StorageIndex.Item> shown=batch.review?batch.selected():batch.scope;
+            mountLibrary(true,shown,Timeline.local(shown,3,""));
+            return;
+        }
         modeSwitch();
         boolean local=!remoteMode;
         if(!local&&remoteAxis==null){
@@ -460,9 +500,14 @@ public final class HomeActivity extends Activity {
         if(car)header.setGravity(Gravity.CENTER_VERTICAL);
         if(!car&&local){
             String folder=RecordingSources.mobileFolder(this);
-            button(header,folder.isEmpty()?"选择目录":"更换目录",true,()->pick(MOBILE_TREE,null));
-            button(header,"从相册选择",false,this::gallery);
-            if(folder.isEmpty()){text(body,"选择录像文件夹，或直接从相册打开一段视频。",15,MUTED,false);return;}
+            if(folder.isEmpty()){
+                button(header,"选择目录",true,()->pick(MOBILE_TREE,null));
+                button(header,"从相册选择",false,this::gallery);
+            }else button(header,t("选片")+" ▾",false,()->alert().setTitle(t("选片"))
+                    .setItems(new String[]{t("更换目录"),t("从相册选择")},(d,i)->{
+                        if(i==0)pick(MOBILE_TREE,null);else gallery();
+                    }).show());
+            if(folder.isEmpty()){equalButtons(header);text(body,"选择录像文件夹，或直接从相册打开一段视频。",15,MUTED,false);return;}
         }else {
             LinearLayout lead=group(header,false,false);
             text(lead,t(car?"迪车录像":"车机录像")+"   "+count,wide?23:16,INK,true);
@@ -476,9 +521,12 @@ public final class HomeActivity extends Activity {
                 LinearLayout tools=group(header,true,false);
                 button(tools,"单独选片",false,()->pick(VIDEO,"video/*"));
                 button(tools,"刷新",false,this::refresh);
+                if(count>0)button(tools,"多选",true,()->startSelection(null));
+                equalButtons(tools);
             }
         }
         if(!car)button(header,"刷新",false,this::refresh);
+        if(!car&&local&&count>0)button(header,"多选",true,()->startSelection(null));
         header.setBaselineAligned(false);
         if(!car&&local)equalButtons(header);
         LinearLayout controls=group(body,wide,false);
@@ -504,11 +552,15 @@ public final class HomeActivity extends Activity {
             }else if(!car&&local)text(card,"没有找到 MP4，请检查目录或重新授权。",16,MUTED,false);
             else{
                 text(card,local?"从记录仪存储卡开始":"当前没有获得授权的录像",20,ACCENT,true);
-                text(card,local?"选择 SD 卡中的 Recorder 文件夹，或允许扫描 Event 和 Normal。原片保持不变。":"请在车机上重新选择目录并发起配对。",16,MUTED,false);
+                text(card,local?"选择 SD 卡中的 Recorder 文件夹，或允许扫描 Event 和 Normal。剪裁保留原片。":"请在车机上重新选择目录并发起配对。",16,MUTED,false);
                 if(car)button(card,"管理录像目录",true,this::directory);
             }
             return;
         }
+        mountLibrary(local,items,axis);
+    }
+    private void mountLibrary(boolean local,List<StorageIndex.Item> rows,Timeline axis){
+        int count=axis.times.size();
         int cols=wide?2:1;
         mount(new BaseAdapter(){
             public int getCount(){return (count+cols-1)/cols;}
@@ -526,7 +578,7 @@ public final class HomeActivity extends Activity {
                     if(i>=count)continue;
                     String stamp=axis.times.get(i);
                     if(stamp.startsWith(Timeline.UNKNOWN))stamp=t("日期未知");
-                    if(local)card.bind(items.get(axis.ids.get(i)),axis.ids.get(i),stamp);
+                    if(local)card.bind(rows.get(axis.ids.get(i)),axis.ids.get(i),stamp);
                     else{
                         int start=i/50*50;
                         JSONArray page=pages.get(start);
@@ -565,11 +617,33 @@ public final class HomeActivity extends Activity {
         void bind(StorageIndex.Item item,int id,String time){
             boolean event="Event".equals(item.group);
             stamp.setText(time);
-            kind.setText(t(event?"紧急录像":"普通录像")+" · "+size(item.bytes)+" · "+t(item.volume));
+            kind.setText(t(event?"紧急录像":"普通录像")+" · "+size(item.bytes)+" · "+t(!car&&item.uri!=null?"手机本地":item.volume));
             kind.setTextColor(event?DANGER:ACCENT);
             file.setText((item.recorded<=0&&item.time>0?t("修改时间")+" · ":"")+item.name);
-            info.setVisibility(View.VISIBLE);info.setOnClickListener(v->{Events.record(HomeActivity.this,"文件详情 item="+id);details(item,id);});
-            box.setOnClickListener(v->{Events.record(HomeActivity.this,"打开录像 item="+id+" remote="+(item.uri==null));openClip(item,id);});box.setOnLongClickListener(v->{details(item,id);return true;});
+            info.setVisibility(View.VISIBLE);
+            if(selection!=null){
+                SelectionPanel panel=selection;
+                RecordingBatch b=panel.batch;
+                boolean checked=b.picked.contains(item),locked=!b.eligible.contains(item);
+                String reason=b.blocked.get(item);
+                GradientDrawable bg=fill(checked?SOFT:PANEL,18);
+                if(checked||b.anchor==item)bg.setStroke(dp(2),ACCENT);
+                box.setBackground(bg);
+                box.setAlpha(locked?.64f:1);
+                box.setSelected(checked);
+                if(locked)file.setText(t(reason));
+                info.setText(locked?"–":checked?"✓":"○");
+                info.setContentDescription(time+" · "+t(event?"紧急录像":"普通录像")+" · "+
+                        t(locked?reason:checked?"已选中":"未选中"));
+                info.setBackground(fill(checked?ACCENT:locked?SOFT:BG,30));
+                info.setTextColor(checked?BG:INK);info.setEnabled(!locked);info.setSelected(checked);
+                info.setOnClickListener(v->panel.tap(item));
+                box.setOnClickListener(v->panel.tap(item));box.setOnLongClickListener(null);
+                thumb(image,item,id);
+                return;
+            }
+            info.setOnClickListener(v->{Events.record(HomeActivity.this,"文件详情 item="+id);details(item,id);});
+            box.setOnClickListener(v->{Events.record(HomeActivity.this,"打开录像 item="+id+" remote="+(item.uri==null));openClip(item,id);});box.setOnLongClickListener(v->{if(item.uri==null)details(item,id);else startSelection(item);return true;});
             thumb(image,item.uri==null?null:item,id);
         }
     }
@@ -640,6 +714,7 @@ public final class HomeActivity extends Activity {
     }
     @Override protected void onActivityResult(int code,int result,Intent data) {
         super.onActivityResult(code,result,data);
+        if(code==SelectionPanel.WRITE_TREE){if(selection!=null)selection.result(result==RESULT_OK?data:null);return;}
         if(code==DIAG || code==SETTINGS) {
             if(car) {
                 if(sourcePanel!=null)sourcePanel.cancel();
@@ -657,6 +732,7 @@ public final class HomeActivity extends Activity {
     }
     @Override public void onRequestPermissionsResult(int request,String[] names,int[] grants){
         super.onRequestPermissionsResult(request,names,grants);
+        if(request==SelectionPanel.WRITE_FILES){if(selection!=null)selection.granted(grants.length>0&&grants[0]==PackageManager.PERMISSION_GRANTED);return;}
         if(grants.length==0 || grants[0]!=PackageManager.PERMISSION_GRANTED){toast("未授权，可使用系统文件选择器");return;}
         if(request==CAMERA) Codes.scan(this,this::pair);
         if(request==SETTINGS){if(sourcePanel!=null)sourcePanel.cancel();refresh();}
@@ -970,7 +1046,8 @@ public final class HomeActivity extends Activity {
     private boolean pausedOnce;
     private final BroadcastReceiver storageChanges=new BroadcastReceiver(){
         public void onReceive(Context c,Intent i){
-            if(!car)return;
+            if(!car&&selection==null)return;
+            if(selection!=null){selection.end();selection=null;}
             if(server instanceof RemoteServer)shutdown();
             if(current!=null)current.close();
             images.evictAll();items.clear();render();
@@ -979,7 +1056,7 @@ public final class HomeActivity extends Activity {
     };
     private final Runnable rescan=new Runnable(){
         public void run(){
-            if(!car||isDestroyed())return;
+            if(isDestroyed())return;
             if(busy){main.postDelayed(this,500);return;}
             refresh();
         }

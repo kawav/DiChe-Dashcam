@@ -4,9 +4,9 @@
 
 Trim multi-camera dashcam footage on an Android head unit or phone. Scan a QR code to watch and save clips in a mobile browser.
 
-[简体中文](README.md) · **English**　｜　v0.11.0 · Android 6.0+
+[简体中文](README.md) · **English**　｜　v0.12.0 · Android 6.0+
 
-> **Upgrading from a previous or debug build? Back up important exports and diagnostics, uninstall the old app, then install the release APK.** This includes the earlier v0.11.0 debug APK. Uninstalling clears settings and app-specific storage. Grant folder access again after installation. If you already installed this release-signed build, keep it installed.
+> **Upgrading from a debug build? Back up important exports and diagnostics, uninstall the old app, then install the release APK.** This includes the earlier v0.11.0 debug APK. Uninstalling clears settings and app-specific storage. Grant folder access again after installation. You can install this APK over the release-signed v0.11.0 build.
 
 [Build and test guide in Chinese](docs/README.md)
 
@@ -33,7 +33,7 @@ Developers can build a separate debug APK on Windows. Install PowerShell 7.2+, J
 pwsh -NoProfile -File .\docs\build.ps1
 ```
 
-The script downloads and verifies the required tools, generates a synthetic test video, builds the app and checks the APK. Find `DiChe-v0.11.0-debug.apk` in the newly created folder under `dist/`. A build signed with a different debug key may require a fresh installation.
+The script downloads and verifies the required tools, generates a synthetic test video, builds the app and checks the APK. Find `DiChe-v0.12.0-debug.apk` in the newly created folder under `dist/`. A build signed with a different debug key may require a fresh installation.
 
 ## Find and trim a recording
 
@@ -43,7 +43,13 @@ The script downloads and verifies the required tools, generates a synthetic test
 4. Open a completed recording. Tap the picture to play or pause. Drag the range handles or set the start and end during playback. Tap **Full clip** to restore the entire range. The 0.1× to 5× speed control affects preview only. Local audio starts muted.
 5. Select one or more cameras. Swipe or use the arrows to preview the original and the selected views. Start the export and keep the app in the foreground. The jobs screen shows progress and lets you cancel or open a result.
 
-Exports are **silent MP4 files**. Android 10 and later save them in `Movies/DiChe_split`. Older versions use the app-specific Movies directory. The app leaves the source files intact.
+Exports are **silent MP4 files**. Android 10 and later save them in `Movies/DiChe_split`. Older versions use the app-specific Movies directory. Trimming leaves the source files intact.
+
+### Delete local recordings in batches (v0.12.0)
+
+Filter by day and type, then long-press a clip or tap **Select**. The navigation buttons switch to Cancel, Select all, Range and Delete. Select all includes eligible clips outside the visible screen. Tap Range, then tap the two endpoints in either order. If one clip is selected, it becomes the first endpoint. Review shows only the selected items.
+
+**Deleting originals cannot be undone in the app.** Park, stop recording and sharing, and back up important footage first. Grant write access to the same folder if prompted. The dialog highlights the event count. A single confirmation covers the whole batch. Clips modified within the past 90 seconds are temporarily unavailable. Changed or unverifiable files are skipped. Stopping a batch only cancels remaining operations. Separate exports are managed under Jobs. Remote control and web sharing do not expose original deletion.
 
 ## Camera layouts
 

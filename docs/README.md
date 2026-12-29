@@ -41,7 +41,7 @@ pwsh -NoProfile -File .\docs\build.ps1
 
 ```powershell
 pwsh -NoProfile -File .\docs\build.ps1 -Offline -Clean -Name DiLink-check
-pwsh -NoProfile -File .\docs\test.ps1 -Offline -Apk .\dist\DiLink-check\DiChe-v0.11.0-debug.apk
+pwsh -NoProfile -File .\docs\test.ps1 -Offline -Apk .\dist\DiLink-check\DiChe-v0.12.0-debug.apk
 ```
 
 `-Clean` 执行 Gradle 的 `clean`，原有 `dist/` 不受影响。`-Offline` 禁止工具下载并传入 Gradle 的 `--offline`，须先完成一次在线构建以缓存 Wrapper 发行包。省略 `-Name` 会按版本和时间生成目录名。
@@ -49,8 +49,8 @@ pwsh -NoProfile -File .\docs\test.ps1 -Offline -Apk .\dist\DiLink-check\DiChe-v0
 ```text
 dist/
   DiLink-check/
-    DiChe-v0.11.0-debug.apk
-    DiChe-v0.11.0-debug.apk.sha256
+    DiChe-v0.12.0-debug.apk
+    DiChe-v0.12.0-debug.apk.sha256
     车机使用说明.txt
     LICENSE
     ZXing-Core.txt
@@ -72,7 +72,7 @@ v0.11.0 开始采用长期签名。发布前请用 `apksigner verify --print-cer
 
 GitHub Releases 使用 `v主版本.次版本.修订号`，例如 `v0.11.0`。升级时同时递增 `versionCode`，保持签名一致。把更新内容写在 Release 正文，建议使用短段落和项目符号，应用以纯文本展示。将对应 APK 单独附到正式 Release，保留构建脚本生成的名称。仅推送源码或只创建标签不会触发更新提醒。
 
-启动时在独立线程读取 [GitHub 最新正式版接口](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)。稳定版按三个数字分段比较。调试包查找 `DiChe-v0.11.0-debug.apk`，正式包查找 `DiChe-v0.11.0-release.apk`，版本号随目标版本变化。无匹配时打开该版本发布页。下载链接按仓库、标签和文件名构造。不会从更新正文提取链接，也不会自动下载安装。自定义仓库需使用 `https://github.com/owner/repo` 形式，其他地址会禁用检查。
+启动时在独立线程读取 [GitHub 最新正式版接口](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)。稳定版按三个数字分段比较。调试包查找 `DiChe-v0.12.0-debug.apk`，正式包查找 `DiChe-v0.12.0-release.apk`，版本号随目标版本变化。无匹配时打开该版本发布页。下载链接按仓库、标签和文件名构造。不会从更新正文提取链接，也不会自动下载安装。自定义仓库需使用 `https://github.com/owner/repo` 形式，其他地址会禁用检查。
 
 [UpdateTest](../app/src/androidTest/java/com/kawav/probe/UpdateTest.java) 在测试 APK 内模拟版本，不创建线上 Release。双端回归包含该项。单独测试请在已部署的专用模拟器执行
 
@@ -134,7 +134,7 @@ adb shell am instrument -w com.kawav.byddashcamsplitter.probe.test/com.kawav.pro
 
 ### 回归脚本
 
-- [test-all.ps1](test-all.ps1) 依次准备环境、安装 APK、两端各跑一次合成诊断、校验样本、双向网络、HTTP 和 TLS 测试，最后收集日志。依赖缓存后可加 `-Offline`。通过 `-SkipBuild` 复用本地 APK 和测试 APK，两者须来自同一次构建。
+- [test-all.ps1](test-all.ps1) 依次准备环境、安装 APK、两端各跑一次合成诊断、批量删除与更新回归、校验样本、双向网络、HTTP 和 TLS 测试，最后收集日志。依赖缓存后可加 `-Offline`。通过 `-SkipBuild` 复用本地 APK 和测试 APK，两者须来自同一次构建。
 - [test-transfer.ps1](test-transfer.ps1) 在手机实例内使用临时的 181 MiB 合成数据，分别验证整包、分段重组、后缀区间及错误响应。[LinkTest](../app/src/androidTest/java/com/kawav/probe/LinkTest.java) 在车机实例上走本机 Wi-Fi 地址，检查 TLS、识码、授权、重复请求、五个裁剪区域、原视频、副视角附加选项、视角过滤及远程倍速。此测试会临时写入并清理自己的合成视频。这两项均不替代两台设备的实际交互。
 - 双端手动回归时在虚拟车机切换到车机端并授权 Recorder。开启配对，检查自动选择的 wlan0 地址，点「保存二维码」，执行 [copy-test-qr.ps1](copy-test-qr.ps1)。在手机端「从相册识别」选择 BYD_link_test.png。若图片索引尚未完成，请稍候重开选择器。对照验证码后允许，提交剪裁，核对下载前后文件 SHA-256。测试后停止共享并删除码图。
 - [test-video.ps1](test-video.ps1) 接受 `-Path` 和可选的 `-Width`、`-Height`、`-DurationMs`，检查单轨 AVC、帧数、单调时间戳和时长（容差 100 ms）。[test-originals.ps1](test-originals.ps1) 传入 `-Five` 和 `-Evt` 的完整本地路径，使用 ADB 二进制流和 run-as 送入虚拟车机应用私有测试目录。逐个核对摘要后试切，退出时删除原片及短片。请只在专用 AVD 使用。

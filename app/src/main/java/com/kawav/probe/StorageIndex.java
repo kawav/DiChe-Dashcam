@@ -63,7 +63,19 @@ final class StorageIndex {
         final Uri uri;
         final String name,group,volume,stamp;
         final long time,bytes,recorded;
-        Item(Uri u,String n,String g,long t,long size,String volume){uri=u;name=n;group=g;time=t;bytes=size;recorded=ClipInfo.recorded(n);this.volume=volume;stamp=Timeline.format(ClipInfo.sortTime(this));}
+        // Only locally indexed recordings carry a deletion scope. Picked and remote items never do.
+        final String source;
+        final android.system.StructStat stat;
+        Item(Uri u,String n,String g,long t,long size,String volume){this(u,n,g,t,size,volume,null);}
+        Item(Uri u,String n,String g,long t,long size,String volume,String source){
+            uri=u;name=n;group=g;time=t;bytes=size;recorded=ClipInfo.recorded(n);
+            this.volume=volume;this.source=source;stamp=Timeline.format(ClipInfo.sortTime(this));
+            android.system.StructStat snapshot=null;
+            if(source!=null&&"file".equals(uri.getScheme()))try{
+                snapshot=android.system.Os.lstat(uri.getPath());
+            }catch(android.system.ErrnoException ignored){} // Still allow read-only browsing.
+            stat=snapshot;
+        }
         String category(){return group+"  ·  "+volume;}
     }
     final List<Item> items=new ArrayList<>();
@@ -76,7 +88,7 @@ final class StorageIndex {
     final boolean access;
     int denied,opened,entries;
     boolean partial;
-    private String volume="指定";
+    private String volume="指定",source;
     private final String temporary;
     StorageIndex(Context c){this(c,null);}
     StorageIndex(Context c,String temporary) {
@@ -97,7 +109,7 @@ final class StorageIndex {
             if("指定".equals(category)&&temporary!=null&&RecordingSources.tree(temporary)){
                 category=name.toUpperCase(Locale.ROOT).startsWith("EVT")?"Event":"Normal";
             }
-            items.add(new Item(uri,name,category,modified,size,volume));
+            items.add(new Item(uri,name,category,modified,size,volume,source));
             if("Event".equals(category)) eventCount++;
             if("Normal".equals(category)) normalCount++;
         }
@@ -150,6 +162,7 @@ final class StorageIndex {
         }
     }
     private void inspect(String label,File dir,String binding,String type) throws JSONException {
+        source=binding==null?dir.getAbsolutePath():binding;
         volume=label.split("/")[0];
         JSONObject result=new JSONObject().put("target",label);
         int before=items.size(), start=opened, failed=denied;

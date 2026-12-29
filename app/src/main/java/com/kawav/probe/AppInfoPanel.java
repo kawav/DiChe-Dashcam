@@ -49,7 +49,7 @@ final class AppInfoPanel {
     }
     private void refresh(){
         boolean skipped=available!=null&&available.version.equals(prefs.getString(SKIP,""));
-        banner.setVisibility(available==null||skipped?View.GONE:View.VISIBLE);
+        banner.setVisibility(a.selection!=null||available==null||skipped?View.GONE:View.VISIBLE);
         if(available!=null)banner.setText(t("发现新版本")+"  v"+available.version+"    ·    "+t("查看更新")+"  ›");
         if(state!=null){
             checkButton.setEnabled(!checking);

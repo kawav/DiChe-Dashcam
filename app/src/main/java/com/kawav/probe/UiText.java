@@ -8,6 +8,47 @@ final class UiText {
     static {
         String data="""
         迪车录像|迪車錄像|DiChe Dashcam
+        选片|選片|Open
+        多选|多選|Select
+        全选|全選|Select all
+        选区间|選區間|Range
+        仅看已选|僅看已選|Review
+        返回列表|返回清單|All clips
+        清空|清空|Clear
+        普通和紧急|普通與緊急|Normal + events
+        已选 %d 条|已選 %d 條|Selected %d
+        可选 %d 条|可選 %d 條|%d available
+        普通 %d 条 · 紧急 %d 条|普通 %d 條 · 緊急 %d 條|Normal %d · Events %d
+        点选区间的第一条录像|點選區間的第一條錄影|Tap the first clip
+        再点最后一条|再點最後一條|Tap the last clip
+        已选中|已選取|Selected
+        未选中|未選取|Not selected
+        无法核实|無法核實|Cannot verify file
+        导出成品|匯出成品|Exported video
+        近期写入|近期寫入|Recently modified
+        重复项|重複項|Duplicate
+        车机本地|車機本機|Head unit
+        授权此目录|授權此目錄|Allow access
+        未获得原目录的写入权限，可继续浏览|未取得原目錄的寫入權限，仍可瀏覽|No write access to the original folder. Browsing is still available.
+        请选择原录像目录并允许写入，授权后仍需确认删除。|請選擇原錄影目錄並允許寫入，授權後仍需確認刪除。|Select the same recording folder and allow writes. Deletion still requires confirmation.
+        正在删除原片|正在刪除原片|Deleting originals
+        核对录像|核對錄影|Checking recordings
+        停止|停止|Stop
+        正在停止|正在停止|Stopping
+        已停止|已停止|Stopped
+        文件已变化或无法核实，跳过 %d 条|檔案已變更或無法核實，跳過 %d 條|Changed or unverified files skipped: %d
+        只读或无删除权限 %d 条|唯讀或無刪除權限 %d 條|Read-only or not allowed: %d
+        删除失败 %d 条|刪除失敗 %d 條|Failed to delete: %d
+        没有可删除的录像|沒有可刪除的錄影|No recordings can be deleted
+        请检查目录权限或退出多选后刷新。|請檢查目錄權限或退出多選後重新整理。|Check permissions or leave selection mode and refresh.
+        预计释放 %s|預計釋放 %s|Estimated space: %s
+        原片删除后无法在应用内恢复。已导出的独立成品会保留。|原片刪除後無法在應用程式內復原。已匯出的獨立成品會保留。|Deleted originals cannot be restored in this app. Separate exports are kept.
+        包含 %d 条紧急录像，将一并删除|包含 %d 條緊急錄影，將一併刪除|Includes %d event recordings. These will also be deleted.
+        删除 %d 条录像原片？|刪除 %d 條錄影原片？|Delete %d original recordings?
+        删除 %d 条|刪除 %d 條|Delete %d
+        已删除 %d 条|已刪除 %d 條|Deleted %d
+        删除结果|刪除結果|Deletion results
+        仍选中 %d 条，可核对后重试|仍選取 %d 條，可核對後重試|Still selected: %d. Review before retrying.
         关于|關於|About
         检查更新|檢查更新|Check for updates
         发现新版本|發現新版本|Update available
@@ -173,7 +214,7 @@ final class UiText {
         显示全部|顯示全部|Show all
         至少保留一种录像|至少保留一種錄影|Select at least one clip type
         从记录仪存储卡开始|從記錄儀存儲卡開始|Connect the recorder card
-        选择 SD 卡中的 Recorder 文件夹，或允许扫描 Event 和 Normal。原片保持不变。|選擇 SD 卡中的 Recorder 資料夾，或允許掃描 Event 和 Normal。原片保持不變。|Choose Recorder on the card or allow access to scan Event and Normal. Originals are preserved.
+        选择 SD 卡中的 Recorder 文件夹，或允许扫描 Event 和 Normal。剪裁保留原片。|選擇 SD 卡中的 Recorder 資料夾，或允許掃描 Event 和 Normal。剪裁保留原片。|Choose Recorder on the card or allow access to scan Event and Normal. Trimming keeps originals.
         当前没有获得授权的录像|當前沒有獲得授權的錄影|No recordings available
         请在车机上重新选择目录并发起配对。|請在車機上重新選擇目錄并發起配對。|Check the folders on the car and pair again.
         来源|來源|Source

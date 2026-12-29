@@ -127,7 +127,7 @@ final class RecordingSources {
         String mobile=mobileFolder(c);
         if(tree(mobile))retained.add(root(mobile));
         for(Uri uri:old)if(!retained.contains(uri)){
-            try{c.getContentResolver().releasePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);}
+            try{c.getContentResolver().releasePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);}
             catch(SecurityException ignored){}
         }
     }

@@ -10,10 +10,14 @@ try {
     $results.media='PASS'
     foreach($target in 'BYD-Vehicle','BYD-Mobile'){
         $id=Get-ProjectSerial $target
+        $batch=Invoke-Device $id shell am instrument -w -e suite batch com.kawav.byddashcamsplitter.probe.test/com.kawav.probe.SmokeTest
+        $batch
+        if(!($batch -match 'INSTRUMENTATION_CODE: -1') -or !($batch -match 'PASS batch')){throw "Batch selection failed on $target"}
         $check=Invoke-Device $id shell am instrument -w -e suite updates com.kawav.byddashcamsplitter.probe.test/com.kawav.probe.SmokeTest
         $check
         if(!($check -match 'INSTRUMENTATION_CODE: -1') -or !($check -match 'PASS updates')){throw "Update regression failed on $target"}
     }
+    $results.batch='PASS'
     $results.updates='PASS'
     & "$PSScriptRoot/prepare-samples.ps1"
     $results.samples='PASS'
