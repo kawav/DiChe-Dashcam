@@ -1,33 +1,33 @@
 {
   "schemaVersion": 1,
-  "versionName": "0.15.0",
-  "versionCode": 16,
+  "versionName": "0.16.0",
+  "versionCode": 17,
   "releaseDate": "2026-12-29",
   "channel": "stable",
   "minSdk": 23,
   "apk": {
-    "fileName": "DiChe-v0.15.0-release.apk",
+    "fileName": "DiChe-v0.16.0-release.apk",
     "size": 1353698,
-    "sha256": "d1d021f6cd813e9f2b3490662efc56de938a71f57e4b5b0ee62bc5ad41264ac5"
+    "sha256": "de18e5a574c5538d0ae87df215ea7ecc62cb91c993a32227adf735e1d409787c"
   },
   "changelog": {
     "zh-CN": [
-      "普通、锁定、哨兵录像分别管理，支持独立授权和开关。",
-      "自动识别单视角、四向和五向，支持手动修正 1080p 布局。",
-      "有可用 AAC 音轨时默认导出声音，无音轨仍可剪裁。",
-      "建议车机与手机一起升级。"
+      "优先读取轻量版本清单，连接或校验失败时自动切换到 GitHub Releases。",
+      "启动检查可复用六小时内的结果。手动检查始终联网。",
+      "设置显示上次成功检查时间。断网时保留已有更新提醒。",
+      "更新说明支持简体中文、繁體中文和英文。"
     ],
     "zh-TW": [
-      "普通、鎖定、哨兵錄影可分別授權與開關。",
-      "自動辨識單視角、四向和五向，可手動修正 1080p 配置。",
-      "有可用 AAC 音軌時預設匯出聲音，無音軌仍可剪輯。",
-      "建議車機與手機一起更新。"
+      "優先讀取版本清單，連線或驗證失敗時自動切換至 GitHub Releases。",
+      "啟動時可沿用六小時內的檢查結果，手動檢查一律連線。",
+      "設定顯示上次成功檢查時間，離線時保留更新提醒。",
+      "更新說明支援簡體中文、繁體中文與英文。"
     ],
     "en": [
-      "Manage normal, locked and sentry recordings independently.",
-      "Detect single, four and five camera layouts and correct 1080p layouts manually.",
-      "Keep supported AAC audio by default. Silent clips can still be trimmed.",
-      "Update both the head unit and phone."
+      "Check the version manifest first and fall back to GitHub Releases if needed.",
+      "Startup checks reuse results for six hours. Manual checks always go online.",
+      "Settings show the last successful check. Update reminders survive network failures.",
+      "Read release notes in Simplified Chinese, Traditional Chinese or English."
     ]
   }
 }
