@@ -26,6 +26,18 @@ public final class SmokeTest extends Instrumentation {
         File dir=new File(ctx.getCacheDir(),"smoke");
         dir.mkdirs();
         try {
+            if("audio".equals(suite)){
+                out.putString("result",LayoutTest.audio(ctx));
+                finish(Activity.RESULT_OK,out);return;
+            }
+            if("layouts".equals(suite)){
+                out.putString("result",LayoutTest.run(ctx));
+                finish(Activity.RESULT_OK,out);return;
+            }
+            if("access".equals(suite)){
+                out.putString("result",AccessTest.run(ctx));
+                finish(Activity.RESULT_OK,out);return;
+            }
             if("smart".equals(suite)){
                 out.putString("result",SmartLinkTest.run(ctx));
                 finish(Activity.RESULT_OK,out);return;

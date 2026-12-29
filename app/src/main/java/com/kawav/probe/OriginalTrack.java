@@ -9,10 +9,11 @@ import java.nio.ByteBuffer;
 
 /** Never include hidden pre-roll from outside the requested interval. */
 final class OriginalTrack {
-    static boolean copy(Context ctx,Uri uri,File output,long from,long to,Transcode.Progress progress)
+    static boolean copy(Context ctx,Uri uri,File output,long from,long to,Transcode.Progress progress,boolean sound)
             throws InterruptedException {
         MediaExtractor ex=new MediaExtractor();
         MediaMuxer mux=null;
+        AudioExport audio=null;
         try{
             ex.setDataSource(ctx,uri,null);
             MediaFormat fmt=Transcode.select(ex);
@@ -22,6 +23,7 @@ final class OriginalTrack {
             if(ex.getSampleTime()!=begin||(ex.getSampleFlags()&MediaExtractor.SAMPLE_FLAG_SYNC)==0)return false;
             mux=new MediaMuxer(output.getPath(),MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
             int track=mux.addTrack(fmt);
+            if(sound)audio=new AudioExport(ctx,uri,mux,begin,base+to);
             mux.start();
             MediaCodec.BufferInfo info=new MediaCodec.BufferInfo();
             ByteBuffer buf=ByteBuffer.allocateDirect(8*1024*1024);
@@ -37,10 +39,12 @@ final class OriginalTrack {
                 boolean key=(ex.getSampleFlags()&MediaExtractor.SAMPLE_FLAG_SYNC)!=0;
                 info.set(0,size,pts,key?MediaCodec.BUFFER_FLAG_KEY_FRAME:0);
                 mux.writeSampleData(track,buf,info);
+                if(audio!=null)audio.writeUntil(mux,pts);
                 last=Math.max(last,pts);
                 progress.update(from+last);
                 if(!ex.advance())break;
             }
+            if(audio!=null)audio.writeUntil(mux,Long.MAX_VALUE);
             mux.stop();
             mux.release();mux=null;
             MediaMetadataRetriever r=new MediaMetadataRetriever();
@@ -58,6 +62,7 @@ final class OriginalTrack {
             Events.failure(ctx,"原视频转编码",e);
             return false;
         }finally{
+            if(audio!=null)audio.close();
             ex.release();
             if(mux!=null)try{mux.release();}catch(RuntimeException ignored){}
         }

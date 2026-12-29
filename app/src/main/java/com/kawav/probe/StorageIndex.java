@@ -13,7 +13,7 @@ import java.io.*;
 import java.util.*;
 
 final class StorageIndex {
-    static final String[] PATHS={"Recorder/Event","Recorder/Normal"};
+    static final String[] PATHS={"Recorder/Event","Recorder/Normal","SentryMode/EVT"};
     static final int MAX_DIRS=500, MAX_ITEMS=20000;
     static final String PREFS="source", KEY="folder";
 
@@ -82,7 +82,8 @@ final class StorageIndex {
     final JSONArray checks=new JSONArray();
     final Set<String> seen=new HashSet<>();
     final Set<String> videos=new HashSet<>();
-    int eventCount,normalCount;
+    int authorized,enabled;
+    int eventCount,normalCount,sentryCount;
     final Context ctx;
     final String folder;
     final boolean access;
@@ -107,11 +108,12 @@ final class StorageIndex {
     private void file(Uri uri,String name,String category,long modified,long size) {
         if(video(name) && videos.add(uri.toString())) {
             if("指定".equals(category)&&temporary!=null&&RecordingSources.tree(temporary)){
-                category=name.toUpperCase(Locale.ROOT).startsWith("EVT")?"Event":"Normal";
+                category=name.toUpperCase(Locale.ROOT).startsWith("EVT_")?"EVT":"Normal";
             }
             items.add(new Item(uri,name,category,modified,size,volume,source));
             if("Event".equals(category)) eventCount++;
             if("Normal".equals(category)) normalCount++;
+            if("EVT".equals(category)) sentryCount++;
         }
     }
     private void walk(File dir,String category,int depth) throws IOException {
@@ -196,11 +198,19 @@ final class StorageIndex {
             boolean tree=RecordingSources.tree(temporary);
             inspect("临时",tree?null:new File(temporary),tree?temporary:null,tree?categoryFor(RecordingSources.doc(temporary).replaceFirst("^.*[:/]",""),"指定"):"指定");
         }else{
+            authorized=sources.authorized(ctx,access);
+            enabled=sources.enabled(authorized);
             List<Root> roots=roots(ctx);
             boolean truncated=false;
-            for(int k=0;k<2;k++){
+            for(int k=0;k<PATHS.length;k++){
                 String v=temporary==null?sources.value[k]:"",type=RecordingSources.TYPES[k];
                 seen.clear(); entries=0;partial=false;
+                if(temporary==null&&(enabled&(1<<k))==0){
+                    checks.put(new JSONObject().put("target",PATHS[k]).put("state",
+                        (authorized&(1<<k))!=0?"disabled":RecordingSources.tree(v)?"revoked":"permission"));
+                    continue;
+                }
+                if(access&&RecordingSources.OFF.equals(v))v="";
                 if(v.isEmpty()){
                     int i=0;
                     for(Root r:roots){
@@ -223,7 +233,8 @@ final class StorageIndex {
             return cmp!=0?cmp:a.uri.toString().compareTo(b.uri.toString());
         });
         JSONObject out=new JSONObject().put("allFiles",access).put("api",Build.VERSION.SDK_INT)
-                .put("event",eventCount).put("normal",normalCount)
+                .put("authorized",authorized).put("enabled",enabled)
+                .put("sentry",sentryCount).put("event",eventCount).put("normal",normalCount)
                 .put("timeMs",System.currentTimeMillis()).put("checks",checks).put("truncated",partial)
                 .put("files",items.size()).put("unreadable",denied).put("directories",opened);
         Events.saveScan(ctx,out);

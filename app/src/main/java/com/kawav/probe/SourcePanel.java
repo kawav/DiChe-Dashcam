@@ -11,98 +11,105 @@ import org.json.*;
 
 final class SourcePanel {
     private final HomeActivity a;
-    private final RecordingSources original,draft;
-    private final Set<Uri> pending=new HashSet<>();
-    private final StorageIndex index;
-    private AlertDialog dialog;
+    private RecordingSources saved;
+    private StorageIndex index;
+    private Dialog dialog;
     private LinearLayout body;
     private int slot;
-    SourcePanel(HomeActivity activity,RecordingSources saved,StorageIndex last){
-        a=activity;original=saved;draft=new RecordingSources(saved);index=last;
+    private void toggle(int k,boolean enabled,boolean allowed){
+        if(a.busy)return;
+        if(!enabled&&!allowed){choose(k);return;}
+        RecordingSources next=new RecordingSources(saved);
+        next.setEnabled(k,!enabled);
+        a.async("正在检查录像目录…",()->{
+            next.storeSwitches(a);
+            Events.record(a,"录像来源 "+RecordingSources.TYPES[k]+" enabled="+!enabled);
+            return a::sourceRefresh;
+        });
+    }
+    SourcePanel(HomeActivity activity,RecordingSources sources,StorageIndex last){
+        a=activity;saved=sources;index=last;
     }
     String t(String s){return a.t(s);}
     void show(){
-        dialog=a.alert().create();
+        dialog=new Dialog(a,android.R.style.Theme_Material_NoActionBar);
         ScrollView scroll=new ScrollView(a);
-        body=a.group(null,false,false);body.setPadding(a.dp(18),a.dp(8),a.dp(18),a.dp(18));body.setBackgroundColor(a.BG);
-        scroll.addView(body);dialog.setView(scroll);
+        scroll.setBackgroundColor(a.BG);
+        body=a.group(null,false,false);body.setPadding(a.dp(22),a.dp(20),a.dp(22),a.dp(28));
+        scroll.addView(body);dialog.setContentView(scroll);
         dialog.setOnCancelListener(d->cancel());dialog.show();
-        dialog.getWindow().setLayout(-1,-2);
+        dialog.getWindow().setLayout(-1,-1);
         render();
     }
-    void cancel(){
-        if(!pending.isEmpty())RecordingSources.release(a,pending,original);
-        pending.clear();if(dialog!=null)dialog.dismiss();a.sourcePanel=null;
+    void cancel(){dialog.dismiss();a.sourcePanel=null;}
+    void update(RecordingSources sources,StorageIndex last){
+        saved=sources;index=last;render();
     }
     private String summary(int k){
-        String v=draft.value[k];
-        StringBuilder result=new StringBuilder(v.isEmpty()?t("自动")+" · "+StorageIndex.PATHS[k]:v.equals("-")?t("待授权"):RecordingSources.display(v));
-        if(!v.equals(original.value[k]))return result+"\n"+t("待保存");
-        if(index==null||v.equals("-"))return result.toString();
+        int opened=0,count=0;
+        boolean denied=false;
+        if(index==null)return t("正在检查录像目录…");
+        if((index.authorized&(1<<k))==0)return t(RecordingSources.tree(saved.value[k])?"不可读，请重新授权":"待授权");
+        if((index.enabled&(1<<k))==0)return t("已禁用");
         for(int j=0;j<index.checks.length();j++){
             JSONObject o=index.checks.optJSONObject(j);
-            String target=o.optString("target");
-            if(!target.endsWith("/"+RecordingSources.TYPES[k]))continue;
-            String state=o.optString("state");
-            String msg=switch(state){
-                case "ok" -> t("已连接")+" · "+o.optInt("mp4")+" MP4";
-                case "partial" -> t("部分结果");
-                case "permission" -> t("待授权");
-                case "missing_or_inaccessible" -> t("未找到目录");
-                default -> t("不可读，请重新授权");
-            };
-            result.append("\n").append(t(target.split("/")[0])).append("  ·  ").append(msg);
+            if(!o.optString("target").endsWith("/"+RecordingSources.TYPES[k]))continue;
+            opened+=o.optInt("opened");count+=o.optInt("mp4");
+            denied|=o.optInt("unreadable")>0;
         }
-        return result.toString();
+        if(opened>0)return t(denied?"部分结果":count==0?"已连接目录，暂时没有录像":"已连接")+" · "+count;
+        if(denied)return t("不可读，请重新授权");
+        return t(index.access?"未找到目录":"待授权");
     }
     private void render(){
         body.removeAllViews();
-        a.text(body,"录像来源",23,a.INK,true);
-        LinearLayout top=a.group(body,true,false);
-        a.button(top,"选择 Recorder 文件夹",false,()->choose(-1));
-        a.button(top,StorageIndex.granted(a)?"重新检测":"允许所有文件访问",false,()->{
-            if(StorageIndex.granted(a)){
-                if(!Arrays.equals(draft.value,original.value)){a.toast("待保存");return;}
-                cancel();a.sourceChanged();
-            }
-            else a.confirm("允许所有文件访问","此权限允许读写共享存储。应用仅扫描录像目录，也可返回选择文件夹。",a::grant);
-        });
-        if(!original.legacy.isEmpty()){
-            a.text(body,t("旧目录待归类")+" · "+RecordingSources.display(original.legacy),16,a.MUTED,false);
-            LinearLayout row=a.group(body,true,false);
-            for(int k=0;k<2;k++){int n=k;a.button(row,k==0?"设为紧急录像":"设为普通录像",false,()->{slot=n;stage(original.legacy);});}
+        boolean full=StorageIndex.granted(a);
+        LinearLayout title=a.group(body,true,false);
+        title.setGravity(Gravity.CENTER_VERTICAL);
+        a.text(title,"录像来源",24,a.INK,true);
+        a.button(title,"重新检测",false,a::sourceRefresh);
+        a.button(title,"完成",true,this::cancel);
+        LinearLayout top=a.group(body,a.wide,false);top.setGravity(Gravity.CENTER_VERTICAL);
+        a.text(top,full?"已开启存储权限":"仅授权录像目录",17,a.ACCENT,true);
+        a.button(top,"选择录像文件夹",false,()->{cancel();a.quickFolder();});
+        if(!full||android.os.Build.VERSION.SDK_INT>=30)
+            a.button(top,full?"管理系统权限":android.os.Build.VERSION.SDK_INT>=30?"允许访问所有文件":"允许读取存储",false,a::grant);
+        LinearLayout cards=a.group(body,a.wide,false);
+        for(int k:RecordingSources.ORDER){
+            LinearLayout p=a.group(cards,false,true);
+            String path=saved.value[k];
+            boolean auto=path.isEmpty(),off=RecordingSources.OFF.equals(path);
+            boolean allowed=index!=null&&(index.authorized&(1<<k))!=0;
+            boolean enabled=index!=null&&(index.enabled&(1<<k))!=0;
+            LinearLayout heading=a.group(p,true,false);heading.setGravity(Gravity.CENTER_VERTICAL);
+            a.text(heading,RecordingSources.LABELS[k],21,enabled?(k==0?a.DANGER:k==2?a.sentryColor():a.ACCENT):a.MUTED,true);
+            Switch toggle=new Switch(a);
+            toggle.setContentDescription(t(RecordingSources.LABELS[k])+" · "+t(enabled?"已启用":"已禁用"));
+            toggle.setChecked(enabled);toggle.setShowText(false);
+            toggle.setSwitchMinWidth(a.dp(58));toggle.setClickable(false);toggle.setFocusable(false);
+            toggle.setThumbTintList(android.content.res.ColorStateList.valueOf(enabled?a.ACCENT:a.MUTED));
+            toggle.setTrackTintList(android.content.res.ColorStateList.valueOf((a.ACCENT&0xffffff)|(enabled?0x66000000:0x24000000)));
+            toggle.setScaleX(1.16f);toggle.setScaleY(1.16f);
+            heading.addView(toggle,new LinearLayout.LayoutParams(-2,a.dp(58)));
+            heading.setOnClickListener(v->toggle(k,enabled,allowed));
+            a.text(p,summary(k),17,a.INK,true);
+            a.text(p,auto?"自动":off?"待授权":"自定义目录",14,a.MUTED,false);
+            a.text(p,auto||off?StorageIndex.PATHS[k]:RecordingSources.display(path),16,a.INK,false);
+            if(a.wide)p.addView(new View(a),new LinearLayout.LayoutParams(-1,0,1));
+            a.button(p,auto||off?"选择文件夹":"更换目录",true,()->choose(k));
+            Button reset=a.button(p,"恢复自动",false,()->{
+                if(!full){a.toast("自动模式需要所有文件访问");return;}
+                slot=k;stage("");
+            });
+            reset.setEnabled(!auto);reset.setAlpha(auto?.45f:1);
         }
-        LinearLayout row=a.group(body,a.wide,false);
-        for(int k=0;k<2;k++){
-            int n=k;
-            LinearLayout p=a.group(row,false,true);
-            a.text(p,t(k==0?"紧急录像":"普通录像")+"   "+RecordingSources.TYPES[k],19,a.INK,true);
-            a.text(p,summary(k),15,a.MUTED,false);
-            LinearLayout controls=a.group(p,true,false);
-            a.button(controls,"选择文件夹",true,()->choose(n));
-            a.button(controls,"恢复自动",false,()->{draft.value[n]="";render();});
-        }
-        LinearLayout buttons=a.group(body,true,false);
-        a.button(buttons,"取消",false,()->{if(!a.busy)cancel();});
-        a.button(buttons,"保存并刷新",true,this::save);
+        if(a.wide)a.equalButtons(cards);
+        a.text(body,"授权后默认启用。关闭仅停止扫描，保留原片和目录授权。",16,a.MUTED,false);
+        if(!full)a.text(body,"仅授权 Recorder 时，可另选 SentryMode 或 EVT 添加哨兵录像。",16,a.MUTED,false);
     }
-    private void save(){
-        RecordingSources change=new RecordingSources(draft);
-        if(Arrays.equals(change.value,original.value)){cancel();return;}
-        if(a.busy)return;
-        a.async("保存并刷新",()->{
-            for(int k=0;k<2;k++){
-                String v=change.value[k];
-                if(v.equals(original.value[k]))continue;
-                if(v.isEmpty()&&!StorageIndex.granted(a))throw new IOException("自动模式需要所有文件访问");
-                if(!v.isEmpty()&&!RecordingSources.readable(a,v))throw new IOException("不可读，请重新授权");
-            }
-            change.save(a);
-            return ()->{
-                RecordingSources.release(a,pending,change);pending.clear();
-                dialog.dismiss();a.sourcePanel=null;a.sourceChanged();
-            };
-        });
+    void storageResult(boolean granted){
+        if(!granted)a.toast(AccessGuide.REFUSED);
+        a.sourceRefresh();
     }
     private void choose(int k){
         slot=k;
@@ -137,34 +144,24 @@ final class SourcePanel {
             };
         });
     }
-    void selected(Uri uri){
-        try{
-            boolean had=false;
-            for(UriPermission grant:a.getContentResolver().getPersistedUriPermissions())if(uri.equals(grant.getUri())&&grant.isReadPermission())had=true;
-            a.getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            if(!had)pending.add(uri);
-            stage(uri.toString());
-        }catch(SecurityException e){a.toast("不可读，请重新授权");}
-    }
+    void selected(Uri uri){stage(uri.toString());}
     private void stage(String v){
         int k=slot;
-        a.async("选择文件夹",()->{
-            RecordingSources next=new RecordingSources(draft);
-            if(k<0){
-                boolean found=false;
-                for(int i=0;i<2;i++){
-                    String path=RecordingSources.child(a,v,i);
-                    if(path!=null){found=true;next.value[i]=path;}
+        a.async("正在检查录像目录…",()->{
+            RecordingSources next=new RecordingSources(saved);
+            if(v.isEmpty())next.value[k]="";
+            else{
+                String leaf=RecordingSources.leaf(v);
+                String path=v;
+                if(leaf.equalsIgnoreCase("Recorder")||leaf.equalsIgnoreCase("SentryMode")){
+                    path=RecordingSources.child(a,v,RecordingSources.TYPES[k]);
+                    if(path==null)throw new IOException("未找到录像子目录");
                 }
-                if(!found)throw new IOException("未找到录像子目录");
-            }else{
-                if(!RecordingSources.readable(a,v))throw new IOException("不可读，请重新授权");
-                next.value[k]=v;
+                next.bind(a,k,path);
             }
-            return ()->{
-                System.arraycopy(next.value,0,draft.value,0,2);
-                render();
-            };
+            next.setEnabled(k,true);
+            next.commitSelection(a,v);
+            return ()->{a.sourceRefresh();a.toast("已保存录像来源");};
         });
     }
 }

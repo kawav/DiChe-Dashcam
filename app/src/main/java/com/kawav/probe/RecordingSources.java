@@ -10,14 +10,38 @@ import java.util.*;
 
 /** Empty means auto. A disabled slot is used only when migrating a restricted legacy source. */
 final class RecordingSources {
-    static final String[] TYPES={"Event","Normal"};
+    static final String[] TYPES={"Event","Normal","EVT"};
+    static final String[] LABELS={"锁定视频","普通录像","哨兵录像"};
+    static final int[] ORDER={1,0,2};
+    static int slot(String type){return "Event".equals(type)?0:"EVT".equals(type)?2:1;}
+    static String label(String type){return LABELS[slot(type)];}
+    static String leaf(String path){return display(path).replaceFirst("^.*[:/]","");}
     static final String OFF="-";
-    final String[] value={"",""};
+    final String[] value={"","",""};
     String legacy="";
+    // Only explicit opt-outs persist. Actual permissions are evaluated on each scan.
+    int disabled;
+    int authorized(Context c,boolean full){
+        if(full)return 7;
+        int bits=0;
+        for(UriPermission grant:c.getContentResolver().getPersistedUriPermissions()){
+            if(!grant.isReadPermission())continue;
+            for(int k:ORDER)if(tree(value[k])&&root(value[k]).equals(grant.getUri()))bits|=1<<k;
+        }
+        return bits;
+    }
+    int enabled(int authorized){return authorized&~disabled;}
+    void setEnabled(int k,boolean on){
+        if(on)disabled&=~(1<<k);else disabled|=1<<k;
+    }
+    void storeSwitches(Context c)throws IOException{
+        if(!c.getSharedPreferences(StorageIndex.PREFS,0).edit().putInt("disabled",disabled).commit())
+            throw new IOException("保存失败");
+    }
     RecordingSources(){}
     RecordingSources(RecordingSources original){
-        System.arraycopy(original.value,0,value,0,2);
-        legacy=original.legacy;
+        System.arraycopy(original.value,0,value,0,TYPES.length);
+        legacy=original.legacy;disabled=original.disabled;
     }
     static boolean tree(String v){return v.startsWith("content:");}
     static Uri root(String v){return Uri.parse(v).buildUpon().clearQuery().build();}
@@ -28,9 +52,9 @@ final class RecordingSources {
     static String display(String v){
         return tree(v)?doc(v):v;
     }
-    static String child(Context c,String parent,int k) throws IOException {
+    static String child(Context c,String parent,String name) throws IOException {
         if(!tree(parent)){
-            File f=new File(parent,TYPES[k]);
+            File f=new File(parent,name);
             return f.isDirectory()&&f.getCanonicalFile().equals(f.getAbsoluteFile())?f.getPath():null;
         }
         Uri uri=DocumentsContract.buildChildDocumentsUriUsingTree(root(parent),doc(parent));
@@ -38,11 +62,41 @@ final class RecordingSources {
         try(Cursor cursor=c.getContentResolver().query(uri,cols,null,null,null)){
             if(cursor==null)throw new IOException();
             while(cursor.moveToNext()){
-                if(TYPES[k].equalsIgnoreCase(cursor.getString(1))&&Document.MIME_TYPE_DIR.equals(cursor.getString(2)))
+                if(name.equalsIgnoreCase(cursor.getString(1))&&Document.MIME_TYPE_DIR.equals(cursor.getString(2)))
                     return root(parent).buildUpon().appendQueryParameter("child",cursor.getString(0)).build().toString();
             }
         }
         return null;
+    }
+    // Only update a draft. Commit it after all discovered folders pass validation.
+    int bindRecorder(Context c,String parent) throws IOException {
+        int count=0;
+        for(int k=0;k<2;k++){
+            String path=child(c,parent,TYPES[k]);
+            if(path!=null){bind(c,k,path);count++;}
+        }
+        return count;
+    }
+    void bind(Context c,int slot,String path)throws IOException{
+        if(!readable(c,path))throw new IOException("不可读，请重新授权");
+        value[slot]=path;
+    }
+    int discover(Context c,String root)throws IOException{
+        String name=leaf(root);
+        for(int k=0;k<TYPES.length;k++)if(name.equalsIgnoreCase(TYPES[k])){
+            bind(c,k,root);return 1;
+        }
+        String recorder=child(c,root,"Recorder"),sentry=child(c,root,"SentryMode");
+        int count=bindRecorder(c,recorder==null?root:recorder);
+        String evt=child(c,sentry==null?root:sentry,"EVT");
+        if(evt!=null){bind(c,2,evt);count++;}
+        return count;
+    }
+    void migrate(){
+        String path=display(value[0]).replace(':','/').toLowerCase(Locale.ROOT);
+        if(path.endsWith("/sentrymode/evt")&&value[2].isEmpty()){
+            value[2]=value[0];value[0]="";
+        }
     }
     static boolean readable(Context c,String v){
         try {
@@ -56,25 +110,17 @@ final class RecordingSources {
     static RecordingSources load(Context c){
         SharedPreferences p=c.getSharedPreferences(StorageIndex.PREFS,0);
         RecordingSources s=new RecordingSources();
+        s.disabled=p.getInt("disabled",0);
         if(p.contains(TYPES[0])){
-            for(int i=0;i<2;i++)s.value[i]=p.getString(TYPES[i],"");
+            for(int i=0;i<TYPES.length;i++)s.value[i]=p.getString(TYPES[i],"");
+            if(!p.contains(TYPES[2]))s.migrate();
             return s;
         }
         String old=StorageIndex.saved(c);
         if(old.isEmpty())return s;
-        Arrays.fill(s.value,OFF);
         s.legacy=old;
         try{
-            String path=display(old);
-            String name=path.substring(Math.max(path.lastIndexOf('/'),path.lastIndexOf(':'))+1);
-            for(int i=0;i<2;i++){
-                if(name.equalsIgnoreCase(TYPES[i]))s.value[i]=old;
-                else if(name.equalsIgnoreCase("Recorder")){
-                    String child=child(c,old,i);
-                    if(child!=null)s.value[i]=child;
-                }
-            }
-            if(!OFF.equals(s.value[0])||!OFF.equals(s.value[1]))s.legacy="";
+            if(s.discover(c,old)>0)s.legacy="";
         }catch(Exception e){Arrays.fill(s.value,OFF);}
         // Do not drop a legacy grant until the user saves a verified replacement.
         return s;
@@ -101,9 +147,13 @@ final class RecordingSources {
         return paths;
     }
     boolean overlap(Context c)throws IOException{
-        List<String> right=paths(c,1);
-        for(String a:paths(c,0))for(String b:right)
-            if(a.equalsIgnoreCase(b)||a.regionMatches(true,0,b+"/",0,b.length()+1)||b.regionMatches(true,0,a+"/",0,a.length()+1))return true;
+        List<String> earlier=new ArrayList<>();
+        for(int k=0;k<TYPES.length;k++){
+            List<String> current=paths(c,k);
+            for(String a:current)for(String b:earlier)
+                if(a.equalsIgnoreCase(b)||a.regionMatches(true,0,b+"/",0,b.length()+1)||b.regionMatches(true,0,a+"/",0,a.length()+1))return true;
+            earlier.addAll(current);
+        }
         return false;
     }
     Set<Uri> grants(){
@@ -131,13 +181,28 @@ final class RecordingSources {
             catch(SecurityException ignored){}
         }
     }
+    void commitSelection(Context c,String selected)throws IOException{
+        Uri uri=tree(selected)?root(selected):null;
+        boolean held=false;
+        if(uri!=null){
+            for(UriPermission grant:c.getContentResolver().getPersistedUriPermissions())
+                if(grant.isReadPermission()&&uri.equals(grant.getUri()))held=true;
+            c.getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        }
+        try{save(c);}
+        catch(IOException|RuntimeException ex){
+            if(uri!=null&&!held)try{c.getContentResolver().releasePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);}
+            catch(SecurityException ignored){}
+            throw ex;
+        }
+    }
     void save(Context c) throws IOException {
         if(overlap(c))throw new IOException("目录重叠");
         Set<Uri> previous=load(c).grants();
         String old=StorageIndex.saved(c);
         if(tree(old))previous.add(root(old));
-        if(!c.getSharedPreferences(StorageIndex.PREFS,0).edit().putString(TYPES[0],value[0])
-            .putString(TYPES[1],value[1]).remove(StorageIndex.KEY).commit())throw new IOException("保存失败");
+        if(!c.getSharedPreferences(StorageIndex.PREFS,0).edit().putInt("disabled",disabled).putString(TYPES[0],value[0])
+            .putString(TYPES[1],value[1]).putString(TYPES[2],value[2]).remove(StorageIndex.KEY).commit())throw new IOException("保存失败");
         legacy="";
         release(c,previous,this);
     }

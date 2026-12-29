@@ -39,12 +39,12 @@ final class StoragePanel {
     private String temporary;
     void update() {
         String saved=(temporary==null?"":temporary);
-        String mode=temporary==null?"沿用车机录像来源":saved.isEmpty()?"默认双目录":
+        String mode=temporary==null?"沿用车机录像来源":saved.isEmpty()?"默认三目录":
                 saved.startsWith("content:")?"已指定系统授权文件夹":"已指定本地目录";
         permission.setText("所有文件访问"+(StorageIndex.granted(a)?"已开启":"未开启")+"   ·   "+mode);
         if(result==null) counts.setText("授权后自动查找，可随时刷新");
         else {
-            counts.setText("共 "+result.items.size()+" 段   ·   Event "+result.eventCount+"   ·   Normal "+result.normalCount+
+            counts.setText("共 "+result.items.size()+" 段   ·   普通 "+result.normalCount+"   ·   锁定 "+result.eventCount+"   ·   哨兵 "+result.sentryCount+
                     (result.partial?"   ·   部分结果":"")+(result.denied>0?"   ·   有目录不可读":""));
         }
         boolean enabled=!a.active.get() && result!=null && !result.items.isEmpty();

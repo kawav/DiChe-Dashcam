@@ -4,7 +4,7 @@
 
 ## 批量合成录像
 
-在两台开发模拟器已启动且 debug APK 已构建时，运行 `./docs/prepare-timeline.ps1`。脚本仅针对 BYD-Vehicle，为每次运行新建带时间戳的样本目录，生成 10 天内的 96 段普通录像、24 段紧急录像。保留已有样本。授权车机的 Recorder 后点刷新，可在两端拖动时间拉条测试跨批定位。手机端远程列表需要重新配对以获取新快照。
+在两台开发模拟器已启动且 debug APK 已构建时，运行 `./docs/prepare-timeline.ps1`。脚本仅针对 BYD-Vehicle，为每次运行新建带时间戳的样本目录，生成 10 天内的 96 段普通录像、24 段锁定视频。保留已有样本。授权车机的 Recorder 后点刷新，可在两端拖动时间拉条测试跨批定位。手机端远程列表需要重新配对以获取新快照。
 
 ## 实车测试清单
 
@@ -143,7 +143,7 @@ v0.14.0 在「连接」页通过 UDP 组播和广播查找车机，Android NSD �
 - [test-all.ps1](test-all.ps1) 依次准备环境、安装 APK、两端各跑一次合成诊断、批量删除与更新回归、校验样本、双向网络、HTTP 和 TLS 测试，最后收集日志。依赖缓存后可加 `-Offline`。通过 `-SkipBuild` 复用本地 APK 和测试 APK，两者须来自同一次构建。
 - [test-transfer.ps1](test-transfer.ps1) 在手机实例内使用临时的 181 MiB 合成数据，分别验证整包、分段重组、后缀区间及错误响应。[LinkTest](../app/src/androidTest/java/com/kawav/probe/LinkTest.java) 在车机实例上走本机 Wi-Fi 地址，检查 TLS、识码、授权、重复请求、五个裁剪区域、原视频、副视角附加选项、视角过滤及远程倍速。此测试会临时写入并清理自己的合成视频。这两项均不替代两台设备的实际交互。
 - 双端手动回归时在虚拟车机切换到车机端并授权 Recorder。开启配对，检查自动选择的 wlan0 地址，点「保存二维码」，执行 [copy-test-qr.ps1](copy-test-qr.ps1)。在手机端「从相册识别」选择 BYD_link_test.png。若图片索引尚未完成，请稍候重开选择器。对照验证码后允许，提交剪裁，核对下载前后文件 SHA-256。测试后停止共享并删除码图。
-- [test-video.ps1](test-video.ps1) 接受 `-Path` 和可选的 `-Width`、`-Height`、`-DurationMs`，检查单轨 AVC、帧数、单调时间戳和时长（容差 100 ms）。[test-originals.ps1](test-originals.ps1) 传入 `-Five` 和 `-Evt` 的完整本地路径，使用 ADB 二进制流和 run-as 送入虚拟车机应用私有测试目录。逐个核对摘要后试切，退出时删除原片及短片。请只在专用 AVD 使用。
+- [test-video.ps1](test-video.ps1) 接受 `-Path` 和可选的 `-Width`、`-Height`、`-DurationMs`，检查单轨 AVC、帧数、单调时间戳和时长（容差 100 ms）。[test-originals.ps1](test-originals.ps1) 传入 `-Five` 和 `-Evt` 的完整本地路径，使用 ADB 二进制流和 run-as 送入虚拟车机应用私有测试目录。逐个核对摘要后试切，退出时删除原片及短片。请只在专用 AVD 使用。加入 `-Single` 后改用 [v0.15.0 录像布局和声音验收流程](verification-0.15.md)，按需传入 `-AudioFixture` 和 `-Device`。
 - [collect-logs.ps1](collect-logs.ps1) 仅从两个专用调试应用读取现有操作日志、目录统计和检测报告，保存在 `returns/`，不自动收集媒体。用配对测试编号关联两端操作。检查隐私后再手动分享。
 
 ## SD 卡测试

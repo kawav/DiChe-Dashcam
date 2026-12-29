@@ -51,8 +51,15 @@ final class Events {
             JSONObject data=new JSONObject(new String(new AtomicFile(new File(c.getFilesDir(),SCAN)).readFully(),"UTF-8"));
             scan=Timeline.format(data.getLong("timeMs"));
         }catch(Exception ignored){}
+        android.util.DisplayMetrics dm=c.getResources().getDisplayMetrics();
+        String device=android.os.Build.BRAND+" "+android.os.Build.MODEL+" · Android "+android.os.Build.VERSION.RELEASE+
+            " · "+dm.widthPixels+"×"+dm.heightPixels+" · "+dm.densityDpi+" dpi";
+        if(android.os.Build.VERSION.SDK_INT>=31)device+=" · "+android.os.Build.SOC_MODEL;
+        android.app.ActivityManager.MemoryInfo memory=new android.app.ActivityManager.MemoryInfo();
+        c.getSystemService(android.app.ActivityManager.class).getMemoryInfo(memory);
+        device+=" · "+(memory.totalMem>>20)+" MiB";
         File report=new File(dir,"report.json");
-        return "迪车录像 v"+BuildConfig.VERSION_NAME+"\n最近操作  "+first+" → "+last+"\n最近扫描  "+scan+
+        return "迪车录像 v"+BuildConfig.VERSION_NAME+"\n设备  "+device+"\n所有文件访问  "+StorageIndex.granted(c)+"\n"+VideoLayout.counts()+"\n最近操作  "+first+" → "+last+"\n最近扫描  "+scan+
             (report.exists()?"\n上次专项检测（历史）  "+Timeline.format(report.lastModified()):"")+"\n\n";
     }
     static synchronized void append(Context c,ZipOutputStream z) throws IOException {

@@ -98,6 +98,7 @@ final class Diagnostics {
         for(Uri uri:sources) {
             int id=++n;
             int[] size={0,0};
+            VideoLayout[] layout={VideoLayout.UNKNOWN};
             check("样本 "+id+" · 读取轨道",o->inspect(uri,o,size));
             check("样本 "+id+" · 独立解码首帧",o->{
                 MediaMetadataRetriever r=new MediaMetadataRetriever();
@@ -107,13 +108,16 @@ final class Diagnostics {
                     if(b==null) throw new IOException("No preview frame");
                     o.put("width",b.getWidth()).put("height",b.getHeight());
                     b.recycle();
+                    layout[0]=size[0]==3520?VideoLayout.FIVE:size[0]==1920?VideoLayout.sample(r,Long.parseLong(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)),""):VideoLayout.UNKNOWN;
+                    VideoLayout.describe(o,layout[0]);
                 } finally { r.release(); }
             });
             if(size[0]==3520 && size[1]==1080) {
                 crop(uri,id,"主画面",0,0,1920,1080);
                 crop(uri,id,"左上",1920,0,800,540);
             } else if(size[0]==1920 && size[1]==1080) {
-                crop(uri,id,"四宫格左上",0,0,960,540);
+                if(layout[0]==VideoLayout.QUAD)crop(uri,id,"四宫格左上",0,0,960,540);
+                else crop(uri,id,"完整画面",0,0,1920,1080);
             } else if(size[0]>0) check("样本 "+id+" · 布局",o->{throw new IOException("Unsupported resolution");});
         }
         check("结束时内存与温度状态",this::memory);

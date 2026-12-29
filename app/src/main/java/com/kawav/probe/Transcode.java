@@ -47,7 +47,8 @@ final class Transcode implements AutoCloseable {
         try { c.configure(f,null,null,CONFIGURE_FLAG_ENCODE); return c; }
         catch(Exception e) { c.release(); throw e; }
     }
-    private boolean drain(boolean end) {
+    private AudioExport audio;
+    private boolean drain(boolean end)throws IOException,InterruptedException {
         for(;;) {
             int i=enc.dequeueOutputBuffer(info,end?10000:0);
             if(i==INFO_TRY_AGAIN_LATER) return false;
@@ -59,6 +60,7 @@ final class Transcode implements AutoCloseable {
                     if(info.presentationTimeUs<=last) reordered++;
                     last=info.presentationTimeUs;
                     mux.writeSampleData(track,enc.getOutputBuffer(i),info);
+                    if(audio!=null)audio.writeUntil(mux,last);
                     frames++;
                 }
                 enc.releaseOutputBuffer(i,false);
@@ -76,6 +78,10 @@ final class Transcode implements AutoCloseable {
     }
     void cut(Context ctx,Uri uri,File output,int x,int y,int w,int h,JSONObject result,
              long beginUs,long endUs,Progress progress,int targetW,int targetH,int strip) throws Exception {
+        cut(ctx,uri,output,x,y,w,h,result,beginUs,endUs,progress,targetW,targetH,strip,false);
+    }
+    void cut(Context ctx,Uri uri,File output,int x,int y,int w,int h,JSONObject result,
+             long beginUs,long endUs,Progress progress,int targetW,int targetH,int strip,boolean sound) throws Exception {
         long start=SystemClock.elapsedRealtime();
         MediaExtractor ex=new MediaExtractor();
         try {
@@ -108,6 +114,7 @@ final class Transcode implements AutoCloseable {
             boolean sent=false, decoded=false;
             MediaCodec.BufferInfo b = new MediaCodec.BufferInfo();
             long base=-1, first=ex.getSampleTime(), prev=-1, idle=SystemClock.elapsedRealtime();
+            if(sound)audio=new AudioExport(ctx,uri,mux,first+beginUs,first+endUs);
             if(beginUs>0) ex.seekTo(first+beginUs,MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
             int drawn=0;
             boolean pastEnd=false;
@@ -157,6 +164,7 @@ final class Transcode implements AutoCloseable {
             result.put("rendered",drawn).put("encoded",frames).put("nonIncreasingPts",reordered)
                     .put("lastPtsUs",last).put("transcodeMs",SystemClock.elapsedRealtime()-start);
             if(frames==0 || frames!=drawn) throw new IOException("Frame count mismatch");
+            if(audio!=null)audio.writeUntil(mux,Long.MAX_VALUE);
             mux.stop();
             mux.release();
             mux=null;
@@ -177,6 +185,7 @@ final class Transcode implements AutoCloseable {
         } finally { ex.release(); }
     }
     public void close() {
+        if(audio!=null){audio.close();audio=null;}
         try { if(dec!=null) dec.release(); } catch(Exception ignored) {}
         try { gl.close(); } catch(Exception ignored) {}
         if(surface!=null) surface.release();

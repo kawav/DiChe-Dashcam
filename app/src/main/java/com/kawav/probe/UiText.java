@@ -8,6 +8,78 @@ final class UiText {
     static {
         String data="""
         迪车录像|迪車錄像|DiChe Dashcam
+        锁定视频|鎖定影片|Locked
+        哨兵录像|哨兵錄影|Sentry
+        哨兵|哨兵|Sentry
+        锁定|鎖定|Locked
+        普通|普通|Normal
+        普通 %d 条 · 锁定 %d 条 · 哨兵 %d 条|普通 %d 筆 · 鎖定 %d 筆 · 哨兵 %d 筆|Normal %d · Locked %d · Sentry %d
+        锁定视频 %d 条、哨兵录像 %d 条将一并删除|鎖定影片 %d 筆、哨兵錄影 %d 筆將一併刪除|This also deletes %d locked and %d sentry recordings
+        锁定 •  哨兵 ◆|鎖定 •  哨兵 ◆|Locked •  Sentry ◆
+        单视角|單視角|Single
+        四向|四向|4 views
+        五向|五向|5 views
+        待识别|待辨識|Unconfirmed
+        仅支持普通剪裁|僅支援普通剪裁|Trim only
+        支持分视角导出|支援分視角匯出|Split views
+        不支持分视角导出|不支援分視角匯出|Cannot export separate views
+        录像布局|錄影佈局|Layout
+        修正录像布局|修正錄影佈局|Change layout
+        重新识别|重新辨識|Detect again
+        选择录像分类|選擇錄影分類|Assign a category
+        选择录像文件夹|選擇錄影資料夾|Choose recording folder
+        选择 Recorder、SentryMode 或其录像子目录。|選擇 Recorder、SentryMode 或其錄影子目錄。|Select Recorder, SentryMode or a recording subfolder.
+        自动查找普通录像、锁定视频和哨兵录像。|自動尋找普通錄影、鎖定影片和哨兵錄影。|Scans for normal, locked and sentry videos.
+        普通录像 · Recorder/Normal     锁定视频 · Recorder/Event     哨兵录像 · SentryMode/EVT|普通錄影 · Recorder/Normal     鎖定影片 · Recorder/Event     哨兵錄影 · SentryMode/EVT|Normal · Recorder/Normal     Locked · Recorder/Event     Sentry · SentryMode/EVT
+        没有找到 Normal、Event 或 EVT，请检查所选目录。|沒有找到 Normal、Event 或 EVT，請檢查所選目錄。|No Normal, Event or EVT folder found. Check your selection.
+        请检查 SD 卡中的 Recorder 和 SentryMode 目录。|請檢查 SD 卡中的 Recorder 和 SentryMode 目錄。|Check Recorder and SentryMode on the SD card.
+        正在等待记录仪存储卡…|正在等待記錄器記憶卡…|Waiting for the SD card…
+        点画面播放或暂停，设置起点和终点后剪裁完整画面。|點畫面播放或暫停，設定起點與終點後剪裁完整畫面。|Tap to play or pause. Set the start and end to trim the full frame.
+        已开启存储权限|已開啟儲存權限|Storage access enabled
+        仅授权录像目录|僅授權錄影目錄|Folder access only
+        管理系统权限|管理系統權限|System permissions
+        自定义目录|自訂目錄|Custom folder
+        授权后默认启用。关闭仅停止扫描，保留原片和目录授权。|授權後預設啟用。關閉僅停止掃描，保留原片和目錄授權。|Granted folders are on by default. Turning one off keeps its files and permission.
+        录像来源已关闭|錄影來源已關閉|Recording sources are off
+        请在录像来源中开启需要查看的目录。|請在錄影來源中開啟需要查看的目錄。|Enable folders in Recording sources to see their videos.
+        已禁用|已停用|Off
+        已启用|已啟用|On
+        仅授权 Recorder 时，可另选 SentryMode 或 EVT 添加哨兵录像。|僅授權 Recorder 時，可另選 SentryMode 或 EVT 加入哨兵錄影。|To include sentry videos, also select SentryMode or EVT.
+        已保存录像来源|已儲存錄影來源|Recording sources saved
+        稍后设置|稍後設定|Later
+        添加哨兵录像|加入哨兵錄影|Add sentry folder
+        如何读取行车录像？|如何讀取行車錄影？|How would you like to access recordings?
+        任选一种即可。授权后自动扫描，无需再点保存。|任選一種即可。授權後自動掃描，無須再按儲存。|Choose one option. Scanning starts automatically after approval.
+        仅授权录像目录  ·  推荐|僅授權錄影目錄  ·  推薦|Recording folder only  ·  Recommended
+        只读取所选文件夹，适合大多数车机。|只讀取所選資料夾，適合大多數車機。|Read only the folder you choose. Suitable for most cars.
+        在系统文件选择器中找到记录仪 SD 卡。|在系統檔案選擇器中找到行車記錄器的 SD 卡。|Select the dashcam SD card in the system file picker.
+        点「使用此文件夹」，再点「允许」。|點「使用這個資料夾」，再點「允許」。|Tap “Use this folder”, then “Allow”.
+        允许访问所有文件|允許存取所有檔案|All files access
+        允许读取存储|允許讀取儲存空間|Allow storage access
+        无法选文件夹时使用。此权限可读写共享存储中的其他文件。|無法選資料夾時使用。此權限可讀寫共用儲存空間中的其他檔案。|If the picker is unavailable. Grants read and write access to other shared files.
+        无法选文件夹时使用。此权限可读取共享存储中的其他文件。|無法選資料夾時使用。此權限可讀取共用儲存空間中的其他檔案。|If the picker is unavailable. Grants read access to other shared files.
+        在系统设置中确认应用为「迪车录像」。|在系統設定中確認應用程式為「迪車錄像」。|Find DiChe Dashcam in system settings.
+        开启「允许管理所有文件」，然后返回应用。|開啟「允許管理所有檔案」，然後返回應用程式。|Enable “Allow access to manage all files”, then go back.
+        点下方按钮，等待系统权限请求。|點下方按鈕，等待系統權限要求。|Tap the button below to request access.
+        在系统权限请求中点「允许」。|在系統權限要求中點「允許」。|Tap “Allow” in the permission request.
+        保留已有目录，可在目录管理中恢复自动查找。|保留已有目錄，可在目錄管理中恢復自動尋找。|Saved folders are kept. Use Edit folders to restore automatic scanning.
+        打开所有文件访问设置|開啟所有檔案存取設定|Open all files access settings
+        其他操作|其他操作|Other options
+        选择授权方式|選擇授權方式|Choose how to grant access
+        在车机上使用？请在「设置 → 设备类型」选择「车机」，再回到录像页授权。|在車機上使用？請在「設定 → 裝置類型」選擇「車機」，再回到錄影頁授權。|Using a head unit? Select Car under Settings → Device type, then return to Clips to grant access.
+        已取消选择。可重新选择 Recorder，或使用另一种方式。|已取消選擇。可重新選擇 Recorder，或使用另一種方式。|Selection canceled. Choose Recorder again or use the other option.
+        无法读取所选目录。请检查存储卡，重新选择或改用另一种方式。|無法讀取所選目錄。請檢查記憶卡，重新選擇或改用另一種方式。|Cannot read this folder. Check the SD card, then retry or use the other option.
+        系统无法选择文件夹。请使用存储权限自动查找，或在「管理录像目录」中浏览。|系統無法選擇資料夾。請使用儲存權限自動尋找，或在「管理錄影目錄」中瀏覽。|Folder picker unavailable. Grant storage access for automatic scanning or browse via Edit folders.
+        未开启存储权限。可重试，或只授权 Recorder 文件夹。|未開啟儲存權限。可重試，或只授權 Recorder 資料夾。|Storage access is off. Try again or grant access to Recorder only.
+        无法打开系统权限设置，请选择录像文件夹。|無法開啟系統權限設定，請選擇錄影資料夾。|Cannot open permission settings. Select a recording folder.
+        检查录像目录失败，请检查 SD 卡后刷新。|檢查錄影目錄失敗，請檢查 SD 卡後重新整理。|Folder check failed. Check the SD card and refresh.
+        正在检查录像目录…|正在檢查錄影目錄…|Checking recording folders…
+        授权成功，已找到 %d 条录像|授權成功，已找到 %d 筆錄影|Access granted. Recordings found: %d
+        已连接目录，暂时没有录像|已連接目錄，暫時沒有錄影|Folder connected. No recordings yet.
+        已获得权限，未找到录像目录|已取得權限，找不到錄影目錄|Access granted. Recording folders not found.
+        原目录暂时无法读取。请检查 SD 卡，或重新选择一种授权方式。|原目錄暫時無法讀取。請檢查 SD 卡，或重新選擇一種授權方式。|Saved folders are unavailable. Check the SD card or choose an access option again.
+        未发现 MP4 文件。请检查存储卡和录像目录，再点「刷新」。|未發現 MP4 檔案。請檢查記憶卡和錄影目錄，再點「重新整理」。|No MP4 files found. Check the SD card and recording folders, then tap Refresh.
+        请检查 SD 卡和自定义目录。可在「管理录像目录」中恢复自动查找。|請檢查 SD 卡和自訂目錄。可在「管理錄影目錄」中恢復自動尋找。|Check the SD card and custom folders. Use Edit folders to restore automatic scanning.
         未连接 Wi-Fi，请加入车机热点或使用手车互联|未連接 Wi-Fi，請加入車機熱點或使用手車互聯|Join the car hotspot or use phone integration.
         未找到可用地址，请打开车机热点或连接 Wi-Fi|找不到可用位址，請開啟車機熱點或連接 Wi-Fi|No local address. Start the car hotspot or join Wi-Fi.
         车机未响应，请检查两端能否互访，或改用车机热点|車機未回應，請檢查兩端能否互訪，或改用車機熱點|No reply. Check device isolation or use the car hotspot.
@@ -60,10 +132,8 @@ final class UiText {
         仅看已选|僅看已選|Review
         返回列表|返回清單|All clips
         清空|清空|Clear
-        普通和紧急|普通與緊急|Normal + events
         已选 %d 条|已選 %d 條|Selected %d
         可选 %d 条|可選 %d 條|%d available
-        普通 %d 条 · 紧急 %d 条|普通 %d 條 · 緊急 %d 條|Normal %d · Events %d
         点选区间的第一条录像|點選區間的第一條錄影|Tap the first clip
         再点最后一条|再點最後一條|Tap the last clip
         已选中|已選取|Selected
@@ -88,7 +158,6 @@ final class UiText {
         请检查目录权限或退出多选后刷新。|請檢查目錄權限或退出多選後重新整理。|Check permissions or leave selection mode and refresh.
         预计释放 %s|預計釋放 %s|Estimated space: %s
         原片删除后无法在应用内恢复。已导出的独立成品会保留。|原片刪除後無法在應用程式內復原。已匯出的獨立成品會保留。|Deleted originals cannot be restored in this app. Separate exports are kept.
-        包含 %d 条紧急录像，将一并删除|包含 %d 條緊急錄影，將一併刪除|Includes %d event recordings. These will also be deleted.
         删除 %d 条录像原片？|刪除 %d 條錄影原片？|Delete %d original recordings?
         删除 %d 条|刪除 %d 條|Delete %d
         已删除 %d 条|已刪除 %d 條|Deleted %d
@@ -172,7 +241,6 @@ final class UiText {
         日期未知|日期未知|Undated
         今天|今天|Today
         重置筛选|重設篩選|Reset
-        含紧急录像|含緊急錄影|Includes events
         下方数字为段数|下方數字為段數|Clip count below date
         拖动按时间定位|拖動按時間定位|Drag to seek by time
         上一录像日|上一錄影日|Earlier day
@@ -231,7 +299,6 @@ final class UiText {
         黑夜|黑夜|Dark
         录制|錄制|Recording
         全部录像|全部錄影|All clips
-        紧急录像|緊急錄影|Event
         普通录像|普通錄影|Normal
         记录仪录像|記錄儀錄影|Dashcam clips
         车机录像|車機錄影|Car clips
@@ -251,7 +318,6 @@ final class UiText {
         此权限允许读写共享存储。应用仅扫描录像目录，也可返回选择文件夹。|此權限允許讀寫共享存儲。應用僅掃描錄影目錄，也可返回選擇資料夾。|This permission allows reading and writing shared storage. The app scans only recording folders. You can also select a folder instead.
         恢复自动|恢復自動|Use default
         旧目录待归类|舊目錄待歸類|Classify previous folder
-        设为紧急录像|設為緊急錄影|Use for events
         设为普通录像|設為普通錄影|Use for normal clips
         上一级|上一級|Up
         使用此目录|使用此目錄|Use folder
@@ -300,6 +366,12 @@ final class UiText {
         文件大小|檔案大小|Size
         未知|未知|Unknown
         有|有|Yes
+        导出声音|匯出聲音|Include audio
+        有声 MP4|有聲 MP4|MP4 with audio
+        逐路导出有声 MP4|逐路匯出有聲 MP4|One MP4 with audio per view
+        段有声视频|段有聲影片|clips with audio
+        音轨不可用|音軌無法使用|Audio unavailable
+        所选区间没有可用声音|所選區間沒有可用聲音|No audio in the selected range
         无音轨|無音軌|No audio
         音量|音量|Volume
         预览音量|預覽音量|Volume
@@ -473,7 +545,7 @@ final class UiText {
         }
         if(msg.startsWith("剪裁 ")||msg.startsWith("已保存 ")||msg.startsWith("下载到手机")||
            msg.startsWith("相册  /")||msg.contains("   ·   查看视频")||msg.startsWith("仅在驻车时使用  ·")){
-            for(String label:new String[]{"剪裁","已保存","段无声视频","下载到手机","相册","最近 50 条","查看视频",
+            for(String label:new String[]{"剪裁","已保存","段无声视频","段有声视频","下载到手机","相册","最近 50 条","查看视频",
                 "主画面","左上","左下","右上","右下","仅在驻车时使用","默认不开放网络访问","可在录像页切换到手机本地","原视频"})
                 msg=msg.replace(label,get(language,label));
         }

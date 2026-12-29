@@ -32,11 +32,6 @@
 # Only reviewed emulator captures with synthetic footage may be published.
 !/docs/media/diche-demo.mp4
 !/docs/media/overview.gif
-!/docs/images/probe-demo.png
-!/docs/images/editor-demo.png
-!/docs/images/design-combo.png
-!/docs/images/design-files.png
-!/docs/images/design-settings.png
 video/
 videos/
 samples/

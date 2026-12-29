@@ -46,11 +46,11 @@ final class DayPicker {
             cell.setGravity(Gravity.CENTER);cell.setTextSize(a.wide?16:13);cell.setLineSpacing(0,1);
             cell.setMinHeight(a.dp(a.wide?54:46));cell.setIncludeFontPadding(false);
             cell.setBackground(a.fill(on?a.ACCENT:count==null?a.PANEL:a.SOFT,13));
-            cell.setTextColor(on?a.BG:count!=null&&count[1]>0?a.DANGER:a.INK);
-            cell.setText(n+(count==null?"":"\n"+count[0]+(count[1]>0?"•":"")));
+            cell.setTextColor(on?a.BG:count!=null&&count[1]>0?a.DANGER:count!=null&&count[2]>0?a.ACCENT:a.INK);
+            cell.setText(n+(count==null?"":"\n"+count[0]+(count[1]>0?"•":"")+(count[2]>0?"◆":"")));
             if(count==null)cell.setAlpha(.25f);else cell.setOnClickListener(v->choose(key,false));
         }
-        a.text(box,"• "+a.t("含紧急录像")+"    /    "+a.t("下方数字为段数"),13,a.MUTED,false);
+        a.text(box,"• "+a.t("锁定 •  哨兵 ◆")+"    /    "+a.t("下方数字为段数"),13,a.MUTED,false);
         if(t.days.containsKey(Timeline.UNKNOWN))a.button(box,"日期未知",false,()->choose(Timeline.UNKNOWN,false));
         row=a.group(box,true,false);
         a.button(row,"今天",false,()->choose(t.today,false));

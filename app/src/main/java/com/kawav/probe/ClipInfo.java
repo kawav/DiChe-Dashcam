@@ -13,7 +13,7 @@ import java.util.regex.*;
 import org.json.*;
 
 final class ClipInfo {
-    private static final Pattern NAME=Pattern.compile("^(?:V5IN1H-(\\d{4}-\\d{2}-\\d{2}-\\d{2}-\\d{2}-\\d{2})(?:-|\\.)|EVT_(\\d{8}_\\d{6})(?:_|\\.))",Pattern.CASE_INSENSITIVE);
+    private static final Pattern NAME=Pattern.compile("^(?:(?:V5IN1H-)?(\\d{4}-\\d{2}-\\d{2}-\\d{2}-\\d{2}-\\d{2})(?:-|\\.)|EVT_(\\d{8}_\\d{6})(?:_|\\.))",Pattern.CASE_INSENSITIVE);
     static long recorded(String name){
         Matcher m=NAME.matcher(name);
         if(!m.find())return 0;
@@ -38,20 +38,30 @@ final class ClipInfo {
         }
         if((item.bytes>=0&&size>=0&&size!=item.bytes)||(item.time>0&&time>0&&time!=item.time))throw new IOException("录像已变化，请刷新");
     }
-    static JSONObject inspect(Context c,Uri uri)throws Exception{
+    static JSONObject inspect(Context c,StorageIndex.Item item)throws Exception{
+        Uri uri=item.uri;
         MediaMetadataRetriever r=new MediaMetadataRetriever();
         try {
             r.setDataSource(c,uri);
             JSONObject o=new JSONObject().put("width",Integer.parseInt(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)))
                 .put("height",Integer.parseInt(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT))).put("ms",Long.parseLong(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)))
                 .put("mime",r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_MIMETYPE))
-                .put("audio","yes".equals(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO)));
+                .put("audio",false).put("audioExport",false);
+            VideoLayout layout=VideoLayout.resolve(c,item,r,o.getInt("width"),o.getInt("height"),o.getLong("ms"));
+            VideoLayout.describe(o,layout);VideoLayout.record(item,layout);
             android.media.MediaExtractor extractor=new android.media.MediaExtractor();
             try{
                 extractor.setDataSource(c,uri,null);
                 for(int i=0;i<extractor.getTrackCount();i++){
                     String mime=extractor.getTrackFormat(i).getString(android.media.MediaFormat.KEY_MIME);
                     if(mime!=null&&mime.startsWith("video/"))o.put("codec",mime.substring(6));
+                    if(mime!=null&&mime.startsWith("audio/")&&!mime.equals("audio/unknown"))o.put("audio",true);
+                }
+                int audio=AudioExport.find(extractor);
+                if(audio>=0){
+                    extractor.selectTrack(audio);
+                    boolean samples=extractor.getSampleTrackIndex()>=0;
+                    o.put("audio",samples).put("audioExport",samples);
                 }
             }catch(Exception ignored){}finally{extractor.release();}
             return o;

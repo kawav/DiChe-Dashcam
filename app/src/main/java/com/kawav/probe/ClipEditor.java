@@ -42,7 +42,8 @@ final class ClipEditor {
     private volatile Pairing.Stream active;
     private Button play,angleName,prev,next,choose;
     private TextView time,sound,summary;
-    private CheckBox stretchBox,stripBox;
+    private CheckBox stretchBox,stripBox,audioBox;
+    private boolean exportAudio;
     private boolean stretch=true,strip=true;
     private int loggedAngle=-2;
     private LinearLayout trim;
@@ -57,7 +58,11 @@ final class ClipEditor {
     ClipEditor(HomeActivity a,StorageIndex.Item item,int index,JSONObject meta,byte[] raw,boolean stream,boolean adjustable,Pairing link){
         this.adjustable=link==null||stream&&adjustable;
         this.a=a;this.item=item;this.index=index;this.meta=meta;this.link=link;this.stream=stream;
-        width=meta.optInt("width");boxes=width==3520?SplitJob.FIVE:SplitJob.FOUR;
+        width=meta.optInt("width");
+        VideoLayout layout=VideoLayout.read(meta);
+        boxes=layout==VideoLayout.FIVE?SplitJob.FIVE:layout==VideoLayout.QUAD?SplitJob.FOUR:new int[0][];
+        if(boxes.length==0){mask=0;angle=-1;}
+        exportAudio=meta.optBoolean("audioExport");
         length=Math.max(1,meta.optInt("ms"));to=length;
         bitmap=BitmapFactory.decodeByteArray(raw,0,raw.length);
         dialog=new Dialog(a,android.R.style.Theme_Material_NoActionBar);
@@ -78,12 +83,12 @@ final class ClipEditor {
         top=a.group(root,true,false);
         top.setGravity(Gravity.CENTER_VERTICAL);
         Button back=a.button(top,"‹  "+t("录像"),false,this::close);
-        TextView title=a.text(top,link==null?"剪裁录像":"远程剪裁",19,a.INK,true);
+        TextView title=a.text(top,t(link==null?"剪裁录像":"远程剪裁")+" · "+t(VideoLayout.read(meta).label),19,a.INK,true);
         title.setGravity(Gravity.CENTER);
         Button details=a.button(top,"文件详情",false,()->{pause();a.showDetails(item,meta);});
         Button help=a.button(top,"?",false,()->{
             pause();
-            a.alert().setTitle(t("操作说明")).setMessage(t("点画面播放或暂停。左上角调倍速，点倍率恢复 1×。右上角或滑动切换原视频和已选视角。取消全部视角即可导出完整画面。五向副视角可实时预览拉伸与状态栏。倍速和音量只影响预览。"))
+            a.alert().setTitle(t("操作说明")).setMessage(t(boxes.length==0?"点画面播放或暂停，设置起点和终点后剪裁完整画面。":"点画面播放或暂停。左上角调倍速，点倍率恢复 1×。右上角或滑动切换原视频和已选视角。取消全部视角即可导出完整画面。五向副视角可实时预览拉伸与状态栏。倍速和音量只影响预览。"))
                 .setPositiveButton(t("完成"),null).show();
         });
         top.setBaselineAligned(false);
@@ -150,6 +155,7 @@ final class ClipEditor {
         LinearLayout overlay=a.group(null,true,false);
         overlay.setBackground(a.fill(0xff193240,28));overlay.setGravity(Gravity.CENTER);
         header.addView(overlay,new LinearLayout.LayoutParams(-2,-2));
+        if(boxes.length==0)overlay.setVisibility(View.GONE);
         prev=switchButton(overlay,"‹",()->cycle(-1),false);hint(prev,"上一视角");
         angleName=switchButton(overlay,"",this::jump,true);hint(angleName,"切换预览视角");
         next=switchButton(overlay,"›",()->cycle(1),false);hint(next,"下一视角");
@@ -178,7 +184,15 @@ final class ClipEditor {
         play.setTextSize(a.wide?25:21);
         Button expand=control(controls,t("全屏"),"全屏",this::expand);
         expand.setOnClickListener(v->{expand();String label=full?"退出":"全屏";expand.setText(t(label));hint(expand,label);});
-        trim=a.group(left,false,false);
+        boolean side=boxes.length==0&&a.wide;
+        if(side){
+            tools=a.group(row,false,true);
+            ((LinearLayout.LayoutParams)tools.getLayoutParams()).leftMargin=dp(18);
+            a.text(tools,"剪裁区间",20,a.INK,true);
+            normalHeight=Math.max(dp(260),Math.min(dp(560),a.getResources().getDisplayMetrics().widthPixels*34/100+chrome));
+            fp.height=normalHeight;
+        }
+        trim=a.group(side?tools:left,false,false);
         LinearLayout status=a.group(trim,true,false);status.setGravity(Gravity.CENTER_VERTICAL);
         time=a.text(status,"",14,a.INK,true);
         sound=a.text(status,link!=null?(stream?"远程静音预览":"静帧预览"):meta.optBoolean("audio")?"预览音量":"无音轨",14,a.MUTED,false);
@@ -204,16 +218,17 @@ final class ClipEditor {
         a.button(points,"设为终点",false,()->{if(position>from)to=position;else a.toast("起点须早于终点");pause();update();});
         a.button(points,"整段",false,()->{from=0;to=length;seek(0);});
         a.equalButtons(points);
-        tools=a.group(row,false,true);
-        if(a.wide){
+        if(!side)tools=a.group(row,false,true);
+        if(boxes.length!=0&&a.wide){
             ((LinearLayout.LayoutParams)tools.getLayoutParams()).leftMargin=dp(18);
             a.text(tools,"导出视角",19,a.INK,true);
             choices(tools);
-        }else{
+        }else if(boxes.length!=0){
             choose=a.button(tools,"选择画面",false,this::pickViews);
             phoneOptions=a.group(tools,false,false);choices(phoneOptions);
             phoneOptions.setVisibility(View.GONE);
         }
+        if(boxes.length==0)audioOption(tools);
         summary=a.text(tools,"",14,a.MUTED,false);
         a.button(tools,link==null?"开始剪裁":"提交到车机",true,this::submit);
         root.setPadding(dp(14),0,dp(14),dp(8));
@@ -308,16 +323,29 @@ final class ClipEditor {
         }
         if(row!=null)a.equalButtons(row);
         a.text(p,"不选视角时导出原视频",14,a.MUTED,false);
+        audioOption(p);
         if(width==3520){
             stretchBox=option(p,"导出为 16:9",stretch);
             stripBox=option(p,"携带主画面的时间和车辆状态栏",strip);
         }
     }
+    private void audioOption(LinearLayout p){
+        audioBox=option(p,"导出声音",exportAudio);
+        if(!exportAudio){
+            String reason=!meta.optBoolean("audio")?"无音轨":!meta.has("audioExport")?"请先更新车机应用":"音轨不可用";
+            audioBox.setText(t("导出声音")+" · "+t(reason));
+            audioBox.setEnabled(false);audioBox.setTextColor(a.MUTED);
+            audioBox.setButtonTintList(android.content.res.ColorStateList.valueOf(a.MUTED));
+        }
+    }
     private CheckBox option(LinearLayout p,String label,boolean checked){
         CheckBox b=new CheckBox(a);b.setText(t(label));b.setChecked(checked);
-        b.setTextSize(a.wide?17+a.font*2:15);b.setMinHeight(dp(a.wide?52:46));b.setTextColor(a.INK);
+        b.setTextSize(a.wide?17+a.font*2:15);b.setMinHeight(dp(a.wide?48:46));b.setTextColor(a.INK);
         b.setButtonTintList(android.content.res.ColorStateList.valueOf(a.ACCENT));
         b.setOnCheckedChangeListener((v,on)->{
+            if(v==audioBox){
+                exportAudio=on;Events.record(a,"导出声音 enabled="+on);draw();return;
+            }
             if(v==stretchBox)stretch=on;else strip=on;
             if(angle<=0&&aux())angle=Integer.numberOfTrailingZeros(mask&~1);
             Events.record(a,"副视角 16:9="+stretch+" status="+strip);
@@ -349,16 +377,16 @@ final class ClipEditor {
     }
     private boolean aux(){return width==3520&&(mask&~1)!=0;}
     private String output(){
-        if(mask==0)return name(-1)+"  ·  "+width+"×1080  ·  "+t("无声 MP4");
-        if(!aux())return t("逐路导出无声 MP4");
+        if(mask==0)return name(-1)+"  ·  "+width+"×1080  ·  "+t(exportAudio?"有声 MP4":"无声 MP4");
+        if(!aux())return t(exportAudio?"逐路导出有声 MP4":"逐路导出无声 MP4");
         Framing output=new Framing(width,1,stretch,strip);
         return t("副视角")+"  "+output.width+"×"+output.height
-                +(strip?"  +  "+t("状态栏"):"")+"  ·  "+t("无声 MP4");
+                +(strip?"  +  "+t("状态栏"):"")+"  ·  "+t(exportAudio?"有声 MP4":"无声 MP4");
     }
     private void draw(){
         if(angle!=loggedAngle){loggedAngle=angle;Events.record(a,"预览视角="+angle+" mask="+mask);}
         if(choose!=null)choose.setText(editingViews?t("完成")+"  ▴":t("导出视角")+"   ·   "+(mask==0?name(-1):Integer.bitCount(mask))+"  ▾");
-        summary.setText(output());
+        summary.setText(boxes.length==0?t("仅支持普通剪裁")+" · "+output():output());
         angleName.setText(name(angle)+"  ▾");
         angleName.setContentDescription(t("切换预览视角")+" · "+name(angle));
         updateArrows(film.getWidth());
@@ -510,7 +538,7 @@ final class ClipEditor {
         Events.record(a,"选区 job="+id+" from="+from+" to="+to+" mask="+mask);
         a.confirm("确认剪裁",(mask==0?"":android.text.TextUtils.join(" · ",list)+"\n")+clock(from)+" — "+clock(to)+"\n"+output()+space
                 +(mask==0&&width==3520?"\n"+t("原尺寸优先，设备无法编码时等比缩至 1760×540。"):""),
-            ()->a.submit(this,item,index,id,width,mask,from,to,aux()&&stretch,aux()&&strip));
+            ()->a.submit(this,item,index,id,width,mask,from,to,aux()&&stretch,aux()&&strip,exportAudio));
     }
     void close(){dialog.dismiss();dispose();}
     private void dispose(){

@@ -14,6 +14,7 @@ final class RemoteServer extends LocalServer {
     final String run=UUID.randomUUID().toString().substring(0,8);
     final SplitJob job;
     private final List<StorageIndex.Item> library;
+    private final int enabled;
     private final Approval prompt;
     private String applicant;
     final String pin;
@@ -38,6 +39,10 @@ final class RemoteServer extends LocalServer {
     private RemoteServer(Context c,InetAddress addr,List<StorageIndex.Item> items,SplitJob jobs,Approval approval,Pairing.Identity identity) throws Exception {
         super(c,addr,identity.factory);
         library=new ArrayList<>(items);job=jobs;prompt=approval;
+        RecordingSources sources=RecordingSources.load(c);
+        int visible=sources.enabled(sources.authorized(c,StorageIndex.granted(c)));
+        for(StorageIndex.Item item:items)visible|=1<<RecordingSources.slot(item.group);
+        enabled=visible;
         pin=identity.pin;
         qr="byd1|"+host+"|"+token+"|"+identity.pin+"|"+run;
         Events.record(ctx,"车机配对 "+run+" count="+library.size());
@@ -92,8 +97,9 @@ final class RemoteServer extends LocalServer {
         String id=request.getString("job");
         if(!submitted.contains(id)) {
             if(!live() || id.equals(job.status().getString("job"))) throw new IOException();
-            job.submit(id,item(request),request.getInt("width"),request.getInt("mask"),request.getLong("from"),request.getLong("to"),
-                    request.optBoolean("wide"),request.optBoolean("status"));
+            item(request);
+            job.submit(id,library.get(request.getInt("item")),request.getInt("width"),request.getInt("mask"),request.getLong("from"),request.getLong("to"),
+                    request.optBoolean("wide"),request.optBoolean("status"),request.optBoolean("sound"));
             owned=id;submitted.add(id);
         }
         return status();
@@ -166,9 +172,11 @@ final class RemoteServer extends LocalServer {
             switch(action) {
                 case "list":
                     answer=Timeline.page(library,r);
+                    if(r.optBoolean("three"))answer.put("enabled",enabled);
                     break;
                 case "details":
-                    answer=ClipInfo.inspect(ctx,item(r));
+                    item(r);
+                    answer=ClipInfo.inspect(ctx,library.get(r.getInt("item")));
                     break;
                 case "stream":
                     Uri source=item(r);
@@ -184,7 +192,7 @@ final class RemoteServer extends LocalServer {
                     return;
                 case "preview":
                     Uri src=item(r);
-                    answer=ClipInfo.inspect(ctx,src).put("free",ctx.getCacheDir().getUsableSpace());
+                    answer=ClipInfo.inspect(ctx,library.get(r.getInt("item"))).put("free",ctx.getCacheDir().getUsableSpace());
                     long ms=r.optLong("position",0);
                     if(ms<0 || ms>=answer.getLong("ms")) throw new IOException();
                     answer.put("jpeg",Base64.encodeToString(SplitJob.preview(ctx,src,ms),Base64.NO_WRAP));

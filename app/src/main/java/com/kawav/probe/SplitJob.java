@@ -20,7 +20,7 @@ final class SplitJob {
             int w=Integer.parseInt(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH));
             int h=Integer.parseInt(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT));
             long ms=Long.parseLong(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION));
-            if((w!=3520 && w!=1920) || h!=1080 || ms<=0) throw new IOException("仅支持 3520×1080 五向或 1920×1080 四宫格");
+            if((w!=3520 && w!=1920) || h!=1080 || ms<=0) throw new IOException("仅支持 3520×1080 或 1920×1080");
             return new JSONObject().put("width",w).put("ms",ms);
         } finally {r.release();}
     }
@@ -68,24 +68,29 @@ final class SplitJob {
                 .put("percent",percent).put("message",message).put("outputs",saved);
     }
     synchronized List<Movies.Entry> results(){return new ArrayList<>(outputs);}
-    synchronized void submit(String id,Uri uri,int width,int mask,long start,long end,boolean wide,boolean status) throws Exception {
+    synchronized void submit(String id,StorageIndex.Item item,int width,int mask,long start,long end,boolean wide,boolean status,boolean sound) throws Exception {
         if(!id.matches("[a-f0-9-]{36}")) throw new IOException("任务编号无效");
         if(id.equals(key)) return;
         if(worker!=null) throw new IOException("车机正在剪裁");
         if((width!=3520 && width!=1920) || mask<0 || mask>=(width==3520?32:16) || start<0 || end<=start)
             throw new IOException("请检查画面和时间区间");
         key=id;percent=0;since=android.os.SystemClock.elapsedRealtime();outputs.clear();message="正在检查原片";
-        worker=new Thread(()->run(uri,width,mask,start,end,wide,status),"BYD-export");
+        worker=new Thread(()->run(item,width,mask,start,end,wide,status,sound),"BYD-export");
         worker.start();
     }
-    private void run(Uri uri,int width,int mask,long start,long end,boolean wide,boolean status) {
+    private void run(StorageIndex.Item item,int width,int mask,long start,long end,boolean wide,boolean status,boolean sound) {
+        Uri uri=item.uri;
         File file=new File(ctx.getCacheDir(),"export.part");
         long then=android.os.SystemClock.elapsedRealtime();
         state.edit().putBoolean("active",true).commit();
         try {
             File original="file".equals(uri.getScheme()) ? new File(uri.getPath()):null;
             long n=original==null?0:original.length();
-            JSONObject meta=inspect(ctx,uri);
+            ClipInfo.verify(ctx,item);
+            JSONObject meta=ClipInfo.inspect(ctx,item);
+            if(sound&&!meta.optBoolean("audioExport"))throw new IOException("音轨不可用");
+            int views=VideoLayout.read(meta).views;
+            if(meta.getInt("height")!=1080||mask>=(1<<views))throw new IOException("不支持分视角导出");
             if(meta.getInt("width")!=width || end>meta.getLong("ms")) throw new IOException("原片或时间区间变更");
             if(original!=null) {
                 Thread.sleep(450);
@@ -107,11 +112,11 @@ final class SplitJob {
                 final int completed=done;
                 message="剪裁 "+(mask==0?"原视频":LABELS[index])+"  ·  "+(done+1)+" / "+count;
                 Transcode.Progress progress=position->percent=(int)((completed*100+(position-start*1000)*100/((end-start)*1000))/count);
-                boolean copied=mask==0&&OriginalTrack.copy(ctx,uri,file,start*1000,end*1000,progress);
+                boolean copied=mask==0&&OriginalTrack.copy(ctx,uri,file,start*1000,end*1000,progress,sound);
                 if(!copied)try(Transcode t=new Transcode()) {
                     JSONObject info=new JSONObject();
                     t.cut(ctx,uri,file,box[0],box[1],box[2],box[3],info,start*1000,end*1000,
-                            progress,outWidth,outHeight,strip);
+                            progress,outWidth,outHeight,strip,sound);
                     if(info.getInt("nonIncreasingPts")!=0) throw new IOException("输出时间戳异常");
                     outWidth=info.getInt("readbackWidth");outHeight=info.getInt("readbackHeight");
                     Events.record(ctx,"已编码 view="+(mask==0?-1:index)+" size="+outWidth+"x"+outHeight+" strip="+strip+" frames="+info.getInt("encoded")+" ms="+info.getLong("transcodeMs"));
@@ -123,7 +128,7 @@ final class SplitJob {
                 }
                 file.delete(); done++;
             }
-            percent=100;message="已保存 "+count+" 段无声视频"+dimensions;
+            percent=100;message="已保存 "+count+(sound?" 段有声视频":" 段无声视频")+dimensions;
         } catch(Exception | LinkageError e) {
             boolean cancelled=e instanceof InterruptedException || Thread.currentThread().isInterrupted();
             message=cancelled?"任务已取消":("剪裁失败 · "+(e instanceof IOException && e.getMessage()!=null && e.getMessage().matches("[\\p{IsHan} 、]+")?e.getMessage():"请检查原片、空间或诊断日志"));

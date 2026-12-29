@@ -30,7 +30,9 @@ final class SelectionPanel {
     private boolean live(){return a.selection==this&&!a.isDestroyed()&&!a.isFinishing();}
     SelectionPanel(HomeActivity activity,RecordingBatch selection,String date,int filter){
         a=activity;batch=selection;
-        scope=date+" · "+t(filter==3?"普通和紧急":filter==1?"紧急录像":"普通录像");
+        List<String> labels=new ArrayList<>();
+        for(int i:RecordingSources.ORDER)if((filter&(1<<i))!=0)labels.add(t(RecordingSources.LABELS[i]));
+        scope=date+" · "+android.text.TextUtils.join(" / ",labels);
     }
     void end(){
         batch.stop=true;
@@ -92,14 +94,14 @@ final class SelectionPanel {
         update();
     }
     private void update(){
-        int n=batch.picked.size(),events=0;long total=0;
-        for(Item f:batch.picked){if("Event".equals(f.group))events++;total+=f.bytes;}
+        int n=batch.picked.size(),events=0,sentry=0;long total=0;
+        for(Item f:batch.picked){if("Event".equals(f.group))events++;else if("EVT".equals(f.group))sentry++;total+=f.bytes;}
         count.setText(fmt("已选 %d 条",n));
         bytes.setText(t(a.car?"车机本地":"手机本地")+" · "+amount(total));
         hint.setText(!batch.range?scope+" · "+fmt("可选 %d 条",batch.eligible.size()):
                 batch.anchor==null?t("点选区间的第一条录像"):batch.anchor.stamp+" · "+t("再点最后一条"));
-        kinds.setText(fmt("普通 %d 条 · 紧急 %d 条",n-events,events));
-        kinds.setTextColor(events>0?a.DANGER:a.INK);
+        kinds.setText(fmt("普通 %d 条 · 锁定 %d 条 · 哨兵 %d 条",n-events-sentry,events,sentry));
+        kinds.setTextColor(events+sentry>0?a.DANGER:a.INK);
         enable(all,!batch.review&&n<batch.eligible.size());enable(range,!batch.review&&!batch.eligible.isEmpty());
         style(range,batch.range,false);
         enable(delete,n>0&&!batch.range);enable(clear,n>0||batch.range);
@@ -204,9 +206,9 @@ final class SelectionPanel {
             show(a.alert().setTitle(t("没有可删除的录像")).setMessage(exceptions(p).trim()+"\n"+t("请检查目录权限或退出多选后刷新。"))
                     .setPositiveButton(t("完成"),null));return;
         }
-        int events=0;long total=0;Set<String> locations=new LinkedHashSet<>();
+        int events=0,sentry=0;long total=0;Set<String> locations=new LinkedHashSet<>();
         for(Item f:list){
-            total+=f.bytes;if("Event".equals(f.group))events++;
+            total+=f.bytes;if("Event".equals(f.group))events++;else if("EVT".equals(f.group))sentry++;
             locations.add(RecordingSources.display(f.source));
         }
         LinearLayout content=a.group(null,false,false);
@@ -214,7 +216,7 @@ final class SelectionPanel {
         a.text(content,t(a.car?"车机本地":"手机本地")+" · "+fmt("预计释放 %s",amount(total)),16,a.INK,true);
         a.text(content,list.get(n-1).stamp+(n==1?"":"  –  "+list.get(0).stamp),14,a.MUTED,false);
         a.text(content,android.text.TextUtils.join("\n",locations),13,a.MUTED,false);
-        a.text(content,fmt("普通 %d 条 · 紧急 %d 条",n-events,events)+exceptions(p),15,a.INK,true);
+        a.text(content,fmt("普通 %d 条 · 锁定 %d 条 · 哨兵 %d 条",n-events-sentry,events,sentry)+exceptions(p),15,a.INK,true);
         a.text(content,"原片删除后无法在应用内恢复。已导出的独立成品会保留。",15,a.INK,false);
 
         LinearLayout panel=a.group(null,false,false);
@@ -222,8 +224,8 @@ final class SelectionPanel {
         TextView title=a.text(panel,fmt("删除 %d 条录像原片？",n),20,a.INK,true);
         title.setPadding(pad,a.dp(12),pad,a.dp(6));
         // Always visible, even if the list of source folders needs to scroll.
-        if(events>0){
-            TextView warning=a.text(panel,fmt("包含 %d 条紧急录像，将一并删除",events),17,a.DANGER,true);
+        if(events+sentry>0){
+            TextView warning=a.text(panel,fmt("锁定视频 %d 条、哨兵录像 %d 条将一并删除",events,sentry),17,a.DANGER,true);
             warning.setBackground(a.fill((a.DANGER&0xffffff)|0x20000000,12));
             warning.setPadding(a.dp(12),a.dp(9),a.dp(12),a.dp(9));
             LinearLayout.LayoutParams lp=(LinearLayout.LayoutParams)warning.getLayoutParams();
