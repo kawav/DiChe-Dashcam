@@ -1,8 +1,8 @@
 # 迪车录像 · DiChe Dashcam
 
-在 Android 车机或手机上剪裁单视角、四向和五向行车录像，扫码就能在手机浏览器里播放和下载。
+在比亚迪 Android 车机或手机上剪裁单视角、四向和五向行车录像，扫码就能在手机浏览器里播放和下载。
 
-Trim single- and multi-camera dashcam recordings on your Android head unit or phone. Scan a QR code to watch or download clips in a mobile browser.
+Trim single- and multi-camera dashcam recordings on your BYD Android head unit or phone. Scan a QR code to watch or download clips in a mobile browser.
 
 [简体中文](README.md) · **English** · Android 6.0+ · [MIT](LICENSE)
 
