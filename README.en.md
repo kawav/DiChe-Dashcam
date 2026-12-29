@@ -4,7 +4,9 @@
 
 Trim multi-camera dashcam footage on an Android head unit or phone. Scan a QR code to watch and save clips in a mobile browser.
 
-[简体中文](README.md) · **English**　｜　v0.11.0 beta · Android 6.0+
+[简体中文](README.md) · **English**　｜　v0.11.0 · Android 6.0+
+
+> **Upgrading from a previous or debug build? Back up important exports and diagnostics, uninstall the old app, then install the release APK.** This includes the earlier v0.11.0 debug APK. Uninstalling clears settings and app-specific storage. Grant folder access again after installation. If you already installed this release-signed build, keep it installed.
 
 [Build and test guide in Chinese](docs/README.md)
 
@@ -21,9 +23,11 @@ Video processing stays on the device. Connect your phone to the car hotspot or p
 
 ## Get the app
 
-The same debug-signed APK runs on both devices. If the app is already on the head unit, open the connection screen and scan the app download code with your Android phone. It serves a copy of the installed APK over the local network.
+The same release-signed APK runs on both devices. Once you have installed this release on the head unit, open the connection screen and scan the app download code with your Android phone. It serves a copy of the installed APK over the local network.
 
-For a first installation, build the debug APK on Windows. Install PowerShell 7.2+, JDK 17 or later, Android SDK Platform 36 and Build Tools 36.0.0. From the project root, run
+### Local development
+
+Developers can build a separate debug APK on Windows. Install PowerShell 7.2+, JDK 17 or later, Android SDK Platform 36 and Build Tools 36.0.0. From the project root, run
 
 ```powershell
 pwsh -NoProfile -File .\docs\build.ps1

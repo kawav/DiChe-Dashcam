@@ -30,8 +30,23 @@ if ($permissions.Count -ne $allowed.Count -or (Compare-Object $allowed $permissi
 }
 $zip = [IO.Compression.ZipFile]::OpenRead($apkPath)
 try {
-    foreach ($resource in 'res/raw/mit.txt','res/raw/zxing.txt') {
-        if (!$zip.GetEntry($resource)) { throw "Missing packaged license: $resource" }
+    # AAPT2 optimizes resource paths for release builds. Resolve IDs before checking content.
+    $resources = & "$tools/aapt2.exe" dump resources $apkPath
+    if ($LASTEXITCODE) { throw 'Cannot read APK resources.' }
+    $notices = @{mit="$root/LICENSE"; zxing="$root/docs/ZXing-Core.txt"}
+    foreach ($key in $notices.Keys) {
+        $resource = @($resources | Select-String -Pattern "resource \S+ raw/$key\s*$" -Context 0,1)
+        if ($resource.Count -ne 1 -or $resource[0].Context.PostContext[0] -notmatch '\(file\) (res/\S+)') {
+            throw "Missing packaged license: raw/$key"
+        }
+        $entry = $zip.GetEntry($Matches[1])
+        if (!$entry) { throw "Missing license file: $key" }
+        $reader = [IO.StreamReader]::new($entry.Open())
+        try { $actualText = $reader.ReadToEnd() } finally { $reader.Dispose() }
+        $expectedText = Get-Content -LiteralPath $notices[$key] -Raw
+        if ($actualText.ReplaceLineEndings() -cne $expectedText.ReplaceLineEndings()) {
+            throw "Unexpected packaged license: $key"
+        }
     }
     $assets = @($zip.Entries | Where-Object FullName -Like 'assets/*')
     if ($assets.Count -ne 1 -or $assets[0].FullName -cne 'assets/test.mp4' -or $assets[0].Length -gt 2000000) {

@@ -64,6 +64,10 @@ dist/
 
 默认命令使用调试签名。正式渠道使用 `build.ps1 -Release`，先在本地安全配置 `BYD_RELEASE_STORE`（仓库外密钥库路径）、`BYD_RELEASE_ALIAS`、`BYD_STORE_PASSWORD` 和 `BYD_KEY_PASSWORD`。脚本调用 assembleRelease、lintRelease 和 zipalign，apksigner 从环境读取密码，签名后按非调试 APK 复验。复验该成品时给 `test.ps1` 传 `-Release`。不要在 Git、命令行参数或构建日志中写入密码。此处没有内置正式发布密钥。同包名换签名不能直接覆盖调试安装，先导出需要保留的诊断和旧版应用私有文件。
 
+Windows 维护者也可使用 `-Release -SigningDirectory <仓库外目录>`。此模式读取别名为 `diche-release` 的 `diche-release.p12` 和用当前 Windows 用户的 `ConvertFrom-SecureString` 保护的 `store-password.dpapi`。只在签名时解密。另行安全备份密钥库和可恢复的口令，跨系统迁移时不能仅依赖本机加密文件。
+
+v0.11.0 开始采用长期签名。发布前请用 `apksigner verify --print-certs` 核对公开证书 SHA-256 为 `a220df74dddde047393a3c69561180194a07b9a89b888a3dd81aefcea4f06bf3`。调试签名与此证书不同，迁移前先备份重要成品和应用专属文件，再卸载旧版并安装正式版。已经使用此证书的用户可正常覆盖升级。
+
 ## 发布和更新检查
 
 GitHub Releases 使用 `v主版本.次版本.修订号`，例如 `v0.11.0`。升级时同时递增 `versionCode`，保持签名一致。把更新内容写在 Release 正文，建议使用短段落和项目符号，应用以纯文本展示。将对应 APK 单独附到正式 Release，保留构建脚本生成的名称。仅推送源码或只创建标签不会触发更新提醒。

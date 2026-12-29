@@ -90,6 +90,8 @@ keystore.properties
 *.[kK][eE][yY][sS][tT][oO][rR][eE]
 *.[jJ][kK][sS]
 *.p12
+*.dpapi
+*.p12.*
 *.pfx
 *.pem
 *.key

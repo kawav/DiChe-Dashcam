@@ -4,7 +4,9 @@
 
 Trim multi-camera dashcam footage on an Android head unit or phone. Scan a QR code to watch and save clips in a mobile browser.
 
-**简体中文** · [English](README.en.md)　｜　v0.11.0 测试版 · Android 6.0+
+**简体中文** · [English](README.en.md)　｜　v0.11.0 · Android 6.0+
+
+> **从旧版或调试版升级时，请先备份重要成品和诊断记录，再卸载旧版，最后安装正式签名 APK。** 此前的 v0.11.0 调试包也需要卸载。卸载会清除应用设置和应用专属目录，安装后请重新授权录像目录。已安装本次正式签名版的用户无需重复卸载。
 
 [使用说明](docs/车机使用说明.txt) · [构建与双端测试](docs/README.md) · [实车测试清单](docs/实车测试清单.md)
 
@@ -23,7 +25,11 @@ Trim multi-camera dashcam footage on an Android head unit or phone. Scan a QR co
 
 ## 获取应用
 
-车机和手机共用一个调试签名 APK。车机已安装时，可在「连接」页显示应用下载码，让 Android 手机直接从车机获取同一份 APK。首次安装可在 Windows 上从源码构建调试包。
+车机和手机共用同一个正式签名 APK。请先在车机上安装新版，再通过车机分享给手机。车机已安装时，可在「连接」页显示应用下载码，让 Android 手机直接从车机获取同一份 APK。
+
+### 本地开发
+
+开发者可在 Windows 上从源码构建调试包。
 
 准备 PowerShell 7.2+、JDK 17 或更高版本、Android SDK Platform 36 和 Build Tools 36.0.0。在项目根目录运行
 
