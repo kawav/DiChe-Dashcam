@@ -1,33 +1,30 @@
 {
   "schemaVersion": 1,
-  "versionName": "0.16.0",
-  "versionCode": 17,
+  "versionName": "0.17.1",
+  "versionCode": 19,
   "releaseDate": "2026-12-29",
   "channel": "stable",
   "minSdk": 23,
   "apk": {
-    "fileName": "DiChe-v0.16.0-release.apk",
-    "size": 1353698,
-    "sha256": "de18e5a574c5538d0ae87df215ea7ecc62cb91c993a32227adf735e1d409787c"
+    "fileName": "DiChe-v0.17.1-release.apk",
+    "size": 1357794,
+    "sha256": "4f705efc6cd051620e7f6494e77669f6e9b48cfea2cec3f4797419199d35f1bd"
   },
   "changelog": {
     "zh-CN": [
-      "优先读取轻量版本清单，连接或校验失败时自动切换到 GitHub Releases。",
-      "启动检查可复用六小时内的结果。手动检查始终联网。",
-      "设置显示上次成功检查时间。断网时保留已有更新提醒。",
-      "更新说明支持简体中文、繁體中文和英文。"
+      "在「连接」中查看已保存的设备、连接状态、最近地址和连接时间。设备名后附六位随机字符，方便区分同名设备。",
+      "可单独删除本机的配对记录。删除当前连接会中断传输，下次需重新配对，不会更改系统 Wi-Fi 设置。",
+      "录像来源分为「仅授权录像目录」和「允许访问所有文件」两个标签。可分别授权 Recorder 和 SentryMode，独立开关普通录像、锁定视频和哨兵录像。"
     ],
     "zh-TW": [
-      "優先讀取版本清單，連線或驗證失敗時自動切換至 GitHub Releases。",
-      "啟動時可沿用六小時內的檢查結果，手動檢查一律連線。",
-      "設定顯示上次成功檢查時間，離線時保留更新提醒。",
-      "更新說明支援簡體中文、繁體中文與英文。"
+      "在「連線」中查看已儲存的裝置、連線狀態、最近位址與連線時間。裝置名稱後附六個隨機字元，方便區分同名裝置。",
+      "可單獨刪除本機的配對紀錄。刪除目前連線會中斷傳輸，下次需重新配對，不會變更系統 Wi-Fi 設定。",
+      "錄影來源分為「僅授權錄影目錄」和「允許存取所有檔案」兩個分頁。可分別授權 Recorder 和 SentryMode，獨立開關一般錄影、鎖定影片和哨兵錄影。"
     ],
     "en": [
-      "Check the version manifest first and fall back to GitHub Releases if needed.",
-      "Startup checks reuse results for six hours. Manual checks always go online.",
-      "Settings show the last successful check. Update reminders survive network failures.",
-      "Read release notes in Simplified Chinese, Traditional Chinese or English."
+      "View saved devices, connection status, last address and connection time in Connections. A random six-character suffix distinguishes devices with the same name.",
+      "Remove individual pairings on this device. Removing an active connection interrupts transfers and requires pairing again. System Wi-Fi settings stay unchanged.",
+      "Choose between folder access and all-files access in two tabs. Grant access to Recorder and SentryMode separately and toggle normal, locked and sentry recordings independently."
     ]
   }
 }
