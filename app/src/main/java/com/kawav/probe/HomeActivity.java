@@ -55,7 +55,7 @@ public final class HomeActivity extends Activity {
     private SharedPreferences prefs;
     boolean car,wide,waiting,foreground,busy,polling;
     int tab;
-    ReleaseInfo.Source releaseSource=ReleaseInfo::latest;
+    UpdateCheck releaseSource;
     AppInfoPanel infoPanel;
     private LinearLayout body;
     private TextView note,progressLabel;
@@ -142,6 +142,7 @@ public final class HomeActivity extends Activity {
         changes.addDataScheme("file");
         registerReceiver(storageChanges,changes);
         prefs=getSharedPreferences("role",0);
+        if(releaseSource==null)releaseSource=new UpdateCheck(this,getSharedPreferences("updateMetadata",0),null);
         infoPanel=new AppInfoPanel(this,prefs,releaseSource);
         String model=(Build.MODEL+" "+Build.DEVICE).toLowerCase(Locale.ROOT);
         String brand=(Build.MANUFACTURER+" "+Build.BRAND).toLowerCase(Locale.ROOT);

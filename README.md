@@ -6,9 +6,9 @@ Trim single- and multi-camera dashcam recordings on your Android head unit or ph
 
 **简体中文** · [English](README.en.md)　 ·　 Android 6.0+　 ·　 [MIT](LICENSE)
 
-[**下载最新正式版 APK**](https://github.com/kawav/DiChe-Dashcam/releases/latest)　 ·　 [车机使用说明](docs/车机使用说明.txt)　 ·　 [v0.15.0 双端验收记录](docs/verification-0.15.md)
+[**下载最新正式版 APK**](https://github.com/kawav/DiChe-Dashcam/releases/latest)　 ·　 [车机使用说明](docs/车机使用说明.txt)　 ·　 [v0.16.0 更新验证](docs/verification-0.16.md)
 
-车机和 Android 手机共用一个 APK。本文介绍 v0.15.0，下载页以已发布版本为准。从调试版迁移时，请先把重要成品和诊断记录备份到应用目录外，卸载调试版，再安装正式版并重新授权。
+车机和 Android 手机共用一个 APK。本文介绍 v0.16.0，下载页以已发布版本为准。从调试版迁移时，请先把重要成品和诊断记录备份到应用目录外，卸载调试版，再安装正式版并重新授权。
 
 ## 基础功能演示
 
@@ -76,7 +76,9 @@ Trim single- and multi-camera dashcam recordings on your Android head unit or ph
 
 ## 更新与反馈
 
-启动时检查 GitHub 最新正式版，可在设置中关闭或手动检查。点顶部提醒，选择「下载并安装」。校验通过后应用会调起系统安装器，首次使用时按提示允许此来源。离线仍可剪裁。
+启动时优先读取[版本清单](version.json)，失败后自动查询 GitHub Releases。六小时内复用成功结果，断网时保留已有更新提醒。在「设置」底部可查看上次成功检查时间、关闭启动检查或手动联网检查。
+
+点顶部提醒，选择「下载并安装」。校验通过后应用会调起系统安装器，首次使用时按提示允许此来源。离线仍可剪裁。
 
 遇到问题可从「设置 → 打开诊断」导出日志。默认不包含原片。提交 [Issue](https://github.com/kawav/DiChe-Dashcam/issues) 前请检查附件，移除车牌、位置、二维码和个人信息。
 

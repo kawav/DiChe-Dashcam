@@ -17,7 +17,9 @@ final class AppInfoPanel {
     static final String SKIP="skippedRelease";
     private final HomeActivity a;
     private final SharedPreferences prefs;
-    private final ReleaseInfo.Source source;
+    private final UpdateCheck source;
+    private long lastSuccess;
+    private boolean fromCache;
     private final ExecutorService network=Executors.newSingleThreadExecutor();
     private ReleaseInfo available;
     private String status="";
@@ -34,9 +36,17 @@ final class AppInfoPanel {
     private long reset;
     private static final String AUTO="autoUpdateCheck";
 
-    AppInfoPanel(HomeActivity a,SharedPreferences prefs,ReleaseInfo.Source source){
-        this.a=a;this.prefs=prefs;this.source=source;flow=new UpdateFlow(a,prefs,this);
+    AppInfoPanel(HomeActivity a,SharedPreferences prefs,UpdateCheck source){
+        this.a=a;this.prefs=prefs;this.source=source;
+        flow=new UpdateFlow(a,prefs,this);
         available=flow.restored();
+        UpdateCheck.Result saved=this.source.saved();
+        if(saved!=null){
+            lastSuccess=saved.time;fromCache=true;
+            if(prefs.getBoolean(AUTO,true)&&ReleaseInfo.newer(saved.info.version,BuildConfig.VERSION_NAME)){
+                available=saved.info;flow.available(available);
+            }
+        }
     }
     private String t(String s){return a.t(s);}
 
@@ -74,6 +84,8 @@ final class AppInfoPanel {
         if(available!=null&&flow.state==IDLE)banner.setText(t("发现新版本")+"  v"+available.version+"    ·    "+t("查看更新")+"  ›");
         strip.setVisibility(banner.getVisibility()==View.VISIBLE&&flow.state==DOWNLOAD?View.VISIBLE:View.GONE);
         if(available!=null&&flow.state!=IDLE)banner.setText(label()+"   ·   v"+available.version+"  ›");
+        banner.setEnabled(!checking);
+        if(checking&&available!=null)banner.setText(t("正在检查更新…"));
         if(state!=null){
             checkButton.setEnabled(!checking&&!flow.active());
             checkButton.setAlpha(checking||flow.active()?0.6f:1f);
@@ -82,22 +94,32 @@ final class AppInfoPanel {
                 msg=t(skipped?"已跳过":"发现新版本")+"  v"+available.version;
             if(!checking&&flow.state!=IDLE&&status.isEmpty())msg=label();
             if(reset>System.currentTimeMillis())msg+="  "+new java.text.SimpleDateFormat("HH:mm",Locale.getDefault()).format(new java.util.Date(reset));
+            if(lastSuccess>0){
+                String when=new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm",Locale.getDefault()).format(new java.util.Date(lastSuccess));
+                msg+=(msg.isEmpty()?"":"\n")+t("上次成功检查")+"  "+when+(fromCache?" · "+t("缓存"):"");
+            }
             state.setText(msg);
             state.setVisibility(msg.isEmpty()?View.GONE:View.VISIBLE);
         }
     }
+    boolean checking(){return checking;}
     void check(boolean byUser){
-        if(flow.active()||!byUser&&!prefs.getBoolean(AUTO,true))return;
+        if(closed||flow.active()||!byUser&&!prefs.getBoolean(AUTO,true))return;
         if(ReleaseInfo.repo().isEmpty()){
             status="未配置 GitHub 仓库";refresh();return;
         }
         manual|=byUser;
         if(checking)return;
         checking=true;limited=false;reset=0;refresh();
+        boolean force=byUser;
         network.execute(()->{
             try {
-                ReleaseInfo info=source.latest();
-                a.runOnUiThread(()->complete(info,false));
+                UpdateCheck.Result result=source.check(force,System.currentTimeMillis());
+                a.runOnUiThread(()->{
+                    if(result.cached&&manual){checking=false;check(true);return;}
+                    lastSuccess=result.time;fromCache=result.cached;
+                    complete(result.info,false);
+                });
             }catch(Exception e){
                 if(e instanceof ReleaseInfo.Limited limited){
                     Events.record(a,"检查更新 GitHub 限流");
@@ -115,11 +137,13 @@ final class AppInfoPanel {
         boolean show=manual;
         manual=false;
         if(flow.active()){refresh();return;}
-        if(failed)status=limited?"GitHub 请求受限，请稍后重试":"无法检查更新，请联网后重试";
-        else {
+        if(failed){
+            fromCache=lastSuccess>0;
+            status=limited?"GitHub 请求受限，请稍后重试":"无法检查更新，请联网后重试";
+        }else{
             available=info!=null&&ReleaseInfo.newer(info.version,BuildConfig.VERSION_NAME)?info:null;
             flow.available(available);
-            status=info==null?"暂无正式版":available==null?"已是最新版本":"";
+            status=info==null?"暂无正式版":available==null?"已是最新版本":!info.compatible()?"新版本需要更高的 Android 版本":"";
             Events.record(a,"检查更新 "+(available==null?status:"v"+available.version));
         }
         refresh();
@@ -163,11 +187,13 @@ final class AppInfoPanel {
         LinearLayout body=sheet();
         a.text(body,t("发现新版本")+"  v"+info.version,23,a.INK,true);
         a.text(body,t("当前版本")+"  v"+BuildConfig.VERSION_NAME+(info.downloadable()?"     ·     "+a.size(info.size):""),15,a.MUTED,false);
+        if(!info.date.isEmpty())a.text(body,t("发布日期")+"  "+info.date,15,a.MUTED,false);
         a.text(body,"更新内容",18,a.ACCENT,true).setPadding(0,a.dp(10),0,0);
         TextView notes=a.text(body,"",16,a.INK,false);
-        notes.setText(info.notes.isEmpty()?t("此版本未提供更新说明"):info.notes);
+        String content=info.notes(a.language);
+        notes.setText(content.isEmpty()?t("此版本未提供更新说明"):content);
         notes.setTextIsSelectable(true);
-        if(!info.downloadable())a.text(body,"请前往发布页选择适用的安装包。",14,a.MUTED,false);
+        if(!info.downloadable())a.text(body,info.compatible()?"请前往发布页选择适用的安装包。":"新版本需要更高的 Android 版本",14,a.MUTED,false);
         LinearLayout actions=a.group(null,true,false);
         a.button(actions,"跳过此版本",false,()->{
             prefs.edit().putString(SKIP,info.version).apply();

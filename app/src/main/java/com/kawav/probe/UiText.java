@@ -179,6 +179,10 @@ final class UiText {
         请前往发布页选择适用的安装包。|請前往發布頁選擇適用的安裝套件。|Visit the release page to choose a compatible APK.
         跳过此版本|略過此版本|Skip this version
         打开发布页|開啟發布頁|View release
+        上次成功检查|上次成功檢查|Last successful check
+        缓存|快取|Cached
+        发布日期|發佈日期|Released
+        新版本需要更高的 Android 版本|新版本需要更高的 Android 版本|This release requires a newer Android version
         启动时检查更新|啟動時檢查更新|Check on startup
         下载并安装|下載並安裝|Download & install
         正在下载更新|正在下載更新|Downloading

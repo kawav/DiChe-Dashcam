@@ -6,9 +6,9 @@ Trim single- and multi-camera dashcam recordings on your Android head unit or ph
 
 [简体中文](README.md) · **English** · Android 6.0+ · [MIT](LICENSE)
 
-[**Download the latest signed APK**](https://github.com/kawav/DiChe-Dashcam/releases/latest) · [v0.15.0 test results in Chinese](docs/verification-0.15.md)
+[**Download the latest signed APK**](https://github.com/kawav/DiChe-Dashcam/releases/latest) · [v0.16.0 update tests in Chinese](docs/verification-0.16.md)
 
-The same APK runs on both devices. This guide describes v0.15.0. Check the release page for the available version. When moving from a debug build, back up your exports and diagnostics outside the app folder before uninstalling it. Install the signed APK and grant access again.
+The same APK runs on both devices. This guide describes v0.16.0. Check the release page for the available version. When moving from a debug build, back up your exports and diagnostics outside the app folder before uninstalling it. Install the signed APK and grant access again.
 
 ## Video walkthrough
 
@@ -60,7 +60,7 @@ Use the vehicle's phone link, join its hotspot, or connect both devices to a Wi-
 
 Long-press a recording to select multiple originals. Select all includes off-screen matches. Review the selection before confirming permanent deletion. Locked and sentry clips are highlighted. The app skips recent or changed files. Manage exports separately in Tasks.
 
-The app can check GitHub Releases on startup or on demand. Download an update in the app and confirm installation in Android after verification. Offline editing works without an update check.
+Startup checks use the [version manifest](version.json) and fall back to GitHub Releases. Results are cached for six hours. If both sources fail, existing update reminders are retained. Settings show the last successful check. A manual check always requests fresh data. Download an update in the app and confirm installation in Android after verification. Offline editing works without an update check.
 
 Review diagnostic exports for private details before opening an [issue](https://github.com/kawav/DiChe-Dashcam/issues). Original videos are excluded by default.
 

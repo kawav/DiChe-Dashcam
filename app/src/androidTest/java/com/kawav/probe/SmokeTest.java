@@ -15,7 +15,7 @@ public final class SmokeTest extends Instrumentation {
     private UpdateTest updates;
     boolean captureUpdates;
     @Override public void callActivityOnCreate(Activity activity,Bundle state){
-        if(updates!=null&&activity instanceof HomeActivity home)home.releaseSource=updates;
+        if(updates!=null&&activity instanceof HomeActivity home)home.releaseSource=updates.source;
         super.callActivityOnCreate(activity,state);
     }
     @Override public void onCreate(Bundle args) { super.onCreate(args); captureUpdates=args!=null&&"yes".equals(args.getString("capture")); suite=args==null?null:args.getString("suite"); start(); }

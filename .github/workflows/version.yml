@@ -1,0 +1,41 @@
+name: Update stable version manifest
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: stable-version-manifest
+  cancel-in-progress: false
+jobs:
+  manifest:
+    if: github.repository == 'kawav/DiChe-Dashcam' && (github.event_name == 'workflow_dispatch' || !github.event.release.prerelease)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - name: Verify the latest stable APK and update version.json
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          meta="$RUNNER_TEMP/latest.json"
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" > "$meta"
+          tag=$(jq -er '.tag_name | select(test("^v[0-9]+[.][0-9]+[.][0-9]+$"))' "$meta")
+          if [[ "$GITHUB_EVENT_NAME" == release && "$GITHUB_REF" != "refs/tags/$tag" ]]; then
+            echo 'Skipping a release that is not latest'
+            exit 0
+          fi
+          name="DiChe-${tag}-release.apk"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$name" --dir "$RUNNER_TEMP"
+          node docs/update-manifest.mjs "$meta" "$RUNNER_TEMP/$name"
+          git add -- version.json
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Update stable manifest for $tag" -- version.json
+          git push origin HEAD:main

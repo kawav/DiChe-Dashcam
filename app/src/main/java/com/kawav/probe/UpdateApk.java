@@ -142,7 +142,7 @@ final class UpdateApk {
         PackageInfo candidate=pm.getPackageArchiveInfo(apk.getAbsolutePath(),flags);
         if(candidate==null||!ctx.getPackageName().equals(candidate.packageName))throw new Invalid("安装包不匹配");
         long code=Build.VERSION.SDK_INT>=28?candidate.getLongVersionCode():candidate.versionCode;
-        if(!info.version.equals(candidate.versionName)||code<=BuildConfig.VERSION_CODE
+        if(!info.version.equals(candidate.versionName)||code<=BuildConfig.VERSION_CODE||(info.code>0&&info.code!=code)
                 ||!ReleaseInfo.newer(info.version,BuildConfig.VERSION_NAME))throw new Invalid("版本不匹配");
         try{
             Set<Signature> ours=signers(pm.getPackageInfo(ctx.getPackageName(),flags));

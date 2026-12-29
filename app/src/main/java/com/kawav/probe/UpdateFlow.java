@@ -31,7 +31,7 @@ final class UpdateFlow {
         boolean remove=!ReleaseInfo.newer(cached,BuildConfig.VERSION_NAME);
         if(remove&&!cached.isEmpty()){
             Events.record(a,"升级完成 v"+BuildConfig.VERSION_NAME);
-            prefs.edit().remove(CACHED).remove("verifiedDigest").remove("verifiedSize").apply();
+            prefs.edit().remove(CACHED).remove("verifiedCode").remove("verifiedDigest").remove("verifiedSize").apply();
         }
         io.execute(()->{
             new File(dir,"update.apk.part").delete();
@@ -40,6 +40,7 @@ final class UpdateFlow {
     }
     ReleaseInfo restored(){
         ReleaseInfo info=ReleaseInfo.cached(prefs.getString(CACHED,""),prefs.getLong("verifiedSize",0),prefs.getString("verifiedDigest",""));
+        if(info!=null)info.code=prefs.getInt("verifiedCode",0);
         available(info);
         return state==State.READY?info:null;
     }
@@ -73,7 +74,7 @@ final class UpdateFlow {
                 job.obtain((n,s)->post(job,()->{bytes=n;speed=s;panel.progress();}),
                         ()->post(job,()->change(State.VERIFY,"")));
                 post(job,()->{
-                    prefs.edit().putString(CACHED,info.version).putString("verifiedDigest",info.digest).putLong("verifiedSize",info.size).apply();
+                    prefs.edit().putString(CACHED,info.version).putInt("verifiedCode",info.code).putString("verifiedDigest",info.digest).putLong("verifiedSize",info.size).apply();
                     change(State.READY,"");
                     if(canLaunch())install();
                 });

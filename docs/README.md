@@ -72,7 +72,22 @@ v0.11.0 开始采用长期签名。发布前请用 `apksigner verify --print-cer
 
 GitHub Releases 使用 `v主版本.次版本.修订号`，例如 `v0.11.0`。升级时同时递增 `versionCode`，保持签名一致。把更新内容写在 Release 正文，建议使用短段落和项目符号，应用以纯文本展示。将对应 APK 单独附到正式 Release，保留构建脚本生成的名称。仅推送源码或只创建标签不会触发更新提醒。
 
-启动时在独立线程读取 [GitHub 最新正式版接口](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)。稳定版按三个数字分段比较。调试包查找 `DiChe-v0.14.0-debug.apk`，正式包查找 `DiChe-v0.14.0-release.apk`，版本号随目标版本变化。无匹配时打开该版本发布页。下载链接按仓库、标签和文件名构造。不会从更新正文提取链接。v0.13.0 起，用户选择「下载并安装」后，应用在私有缓存中下载 APK，校验 Release 附件的 size 与 digest、包名、签名和版本，再调用系统安装器。附件缺少 SHA-256 时仅提供发布页入口。首次授权和覆盖升级测试见 [更新验证](verification-0.13.md)。自定义仓库需使用 `https://github.com/owner/repo` 形式，其他地址会禁用检查。
+v0.16.0 起，应用读取仓库 `main` 分支根目录的 [version.json](../version.json)。清单读取失败、结构不合法或比本机或已缓存版本更旧时，改用 [GitHub 最新正式版接口](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)。旧客户端仍依赖 API 和 Release 正文，请保留独立 APK。只要有可用的成功记录，启动检查在六小时内复用。手动检查绕过本地缓存。失败不重置成功时间。缓存只在同一版本代码和同一仓库内复用。
+
+主渠道包含正式版 APK 信息。调试包不会安装正式版。自定义仓库使用 `https://github.com/owner/repo`，文件下载地址从配置的仓库、标签和固定文件名构造。下载后核对长度、SHA-256、包名、版本和签名，安装前复验。首次授权和覆盖升级见 [v0.13.0 验证](verification-0.13.md) 和 [v0.16.0 验证](verification-0.16.md)。
+
+### 发布静态清单
+
+1. 准备 [三语说明](releases/v0.16.0.json)，按版本命名为 `docs/releases/v主.次.修订.json`。缺少对应文件时使用 Release 正文。上传正式 APK 并发布后，再更新稳定清单。
+2. [GitHub Actions](../.github/workflows/version.yml) 处理正式 Release 的发布事件，也可手动运行。它从最新 Release 下载 APK 并交给 [生成器](update-manifest.mjs)，使用 Android SDK 中的 aapt 和 apksigner 核对应用、版本和公开证书。清单日期取发布时刻的 UTC 日期。不会上传签名密钥。
+3. 工作流仅向原仓库的 main 分支提交清单。若分支保护限制写入或发布时 GitHub 尚未返回最新版本，请在 Actions 查看结果，按需手动重跑。下一次推送公开分支前先同步该提交，避免把清单回退。分叉仓库需自行配置仓库、签名指纹和应用标识。
+4. 发布后核对 Raw 文件与 Release 附件的版本、大小和摘要。缓存或网络异常时，请在诊断操作日志中查看 Raw、API、HTTP 状态、耗时与缓存命中情况。
+
+本地复核需准备 Node.js 22 以上、JDK 和 Android SDK。把最新正式版接口响应保存到仓库外或忽略目录，传入原始 APK 和临时输出路径。省略第三个参数会更新根目录清单。不要用未发布的版本覆盖正式清单。
+
+```powershell
+node docs/update-manifest.mjs .cache/latest.json $apk .cache/version-preview.json
+```
 
 [UpdateTest](../app/src/androidTest/java/com/kawav/probe/UpdateTest.java) 在测试 APK 内模拟版本，不创建线上 Release。双端回归包含该项。单独测试请在已部署的专用模拟器执行
 

@@ -1,0 +1,20 @@
+{
+  "zh-CN": [
+    "优先读取轻量版本清单，连接或校验失败时自动切换到 GitHub Releases。",
+    "启动检查可复用六小时内的结果。手动检查始终联网。",
+    "设置显示上次成功检查时间。断网时保留已有更新提醒。",
+    "更新说明支持简体中文、繁體中文和英文。"
+  ],
+  "zh-TW": [
+    "優先讀取版本清單，連線或驗證失敗時自動切換至 GitHub Releases。",
+    "啟動時可沿用六小時內的檢查結果，手動檢查一律連線。",
+    "設定顯示上次成功檢查時間，離線時保留更新提醒。",
+    "更新說明支援簡體中文、繁體中文與英文。"
+  ],
+  "en": [
+    "Check the version manifest first and fall back to GitHub Releases if needed.",
+    "Startup checks reuse results for six hours. Manual checks always go online.",
+    "Settings show the last successful check. Update reminders survive network failures.",
+    "Read release notes in Simplified Chinese, Traditional Chinese or English."
+  ]
+}

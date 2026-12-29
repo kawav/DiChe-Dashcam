@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "versionName": "0.15.0",
+  "versionCode": 16,
+  "releaseDate": "2026-12-29",
+  "channel": "stable",
+  "minSdk": 23,
+  "apk": {
+    "fileName": "DiChe-v0.15.0-release.apk",
+    "size": 1353698,
+    "sha256": "d1d021f6cd813e9f2b3490662efc56de938a71f57e4b5b0ee62bc5ad41264ac5"
+  },
+  "changelog": {
+    "zh-CN": [
+      "普通、锁定、哨兵录像分别管理，支持独立授权和开关。",
+      "自动识别单视角、四向和五向，支持手动修正 1080p 布局。",
+      "有可用 AAC 音轨时默认导出声音，无音轨仍可剪裁。",
+      "建议车机与手机一起升级。"
+    ],
+    "zh-TW": [
+      "普通、鎖定、哨兵錄影可分別授權與開關。",
+      "自動辨識單視角、四向和五向，可手動修正 1080p 配置。",
+      "有可用 AAC 音軌時預設匯出聲音，無音軌仍可剪輯。",
+      "建議車機與手機一起更新。"
+    ],
+    "en": [
+      "Manage normal, locked and sentry recordings independently.",
+      "Detect single, four and five camera layouts and correct 1080p layouts manually.",
+      "Keep supported AAC audio by default. Silent clips can still be trimmed.",
+      "Update both the head unit and phone."
+    ]
+  }
+}
