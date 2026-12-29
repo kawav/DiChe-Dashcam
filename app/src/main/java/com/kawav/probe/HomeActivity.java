@@ -153,7 +153,11 @@ public final class HomeActivity extends Activity {
         infoPanel.check(false);
     }
     @Override public void onConfigurationChanged(Configuration c) {super.onConfigurationChanged(c);render();}
-    @Override protected void onResume(){super.onResume();foreground=true;main.post(tick);if(pausedOnce&&selection==null&&car&&tab==0&&!busy&&current==null&&sourcePanel==null)refresh();pausedOnce=false;}
+    boolean updateBlocked(){
+        return busy||jobs.busy()||downloading||selection!=null||current!=null||sourcePanel!=null
+                ||starting!=null||server!=null||waiting;
+    }
+    @Override protected void onResume(){super.onResume();foreground=true;boolean installing=infoPanel.resume();main.post(tick);if(pausedOnce&&!installing&&selection==null&&car&&tab==0&&!busy&&current==null&&sourcePanel==null)refresh();pausedOnce=false;}
     @Override protected void onPause(){if(current!=null)current.pause();pausedOnce=true;foreground=false;main.removeCallbacks(tick);super.onPause();}
     @Override protected void onDestroy(){
         if(selection!=null)selection.end();
@@ -714,6 +718,7 @@ public final class HomeActivity extends Activity {
     }
     @Override protected void onActivityResult(int code,int result,Intent data) {
         super.onActivityResult(code,result,data);
+        if(code==AppInfoPanel.SAVE_APK){infoPanel.save(result==RESULT_OK?data:null);return;}
         if(code==SelectionPanel.WRITE_TREE){if(selection!=null)selection.result(result==RESULT_OK?data:null);return;}
         if(code==DIAG || code==SETTINGS) {
             if(car) {
@@ -1065,6 +1070,7 @@ public final class HomeActivity extends Activity {
         public void run(){
             if(!foreground || isDestroyed())return;
             if(server!=null && (!server.live()||installer!=null&&!installer.live())) {shutdown();render();message("共享已结束");}
+            infoPanel.tick();
             boolean active=jobs.busy();
             boolean transfer=server!=null&&(server.transferring()||installer!=null&&installer.transferring());
             if(server!=null&&access!=null)access.setText(t(transfer?"传输中，切换会中断":server.reached?"已接入":SystemClock.elapsedRealtime()-started>20000?"仍未接入，可尝试切换地址":"等待接入"));

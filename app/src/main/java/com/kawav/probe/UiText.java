@@ -65,7 +65,37 @@ final class UiText {
         请前往发布页选择适用的安装包。|請前往發布頁選擇適用的安裝套件。|Visit the release page to choose a compatible APK.
         跳过此版本|略過此版本|Skip this version
         打开发布页|開啟發布頁|View release
-        下载更新|下載更新|Download update
+        启动时检查更新|啟動時檢查更新|Check on startup
+        下载并安装|下載並安裝|Download & install
+        正在下载更新|正在下載更新|Downloading
+        取消下载|取消下載|Cancel download
+        收起|收起|Minimize
+        正在校验安装包|正在驗證安裝包|Verifying APK
+        正在准备安装|正在準備安裝|Preparing installation
+        正在保存|正在儲存|Saving
+        另存安装包|另存安裝包|Save APK as…
+        继续安装|繼續安裝|Install now
+        已下载，继续安装|已下載，繼續安裝|Ready to install
+        任务结束后可安装|工作結束後可安裝|Install when idle
+        请先结束任务、编辑或共享|請先結束工作、編輯或分享|Finish active tasks, editing or sharing first.
+        下载失败|下載失敗|Download failed
+        下载失败，请检查网络|下載失敗，請檢查網路|Check your connection and retry.
+        GitHub 请求受限，请稍后重试|GitHub 請求受限，請稍後重試|GitHub rate limit reached. Try later.
+        下载地址无效|下載位址無效|Invalid download address
+        文件大小不符|檔案大小不符|Incorrect file size
+        文件校验失败|檔案驗證失敗|Checksum mismatch
+        无法校验安装包|無法驗證安裝包|Cannot verify APK
+        安装包不匹配|安裝包不符|Unexpected package
+        版本不匹配|版本不符|Unexpected version
+        签名不匹配|簽章不符|Signature mismatch
+        无法写入更新缓存|無法寫入更新快取|Cannot write update cache
+        存储空间不足|儲存空間不足|Not enough space
+        无法打开安装权限设置|無法開啟安裝權限設定|Install settings unavailable
+        请允许安装应用后重试|請允許安裝應用程式後重試|Allow installs from this app and retry.
+        无法启动系统安装器|無法啟動系統安裝程式|Cannot open installer
+        已取消安装|已取消安裝|Installation canceled
+        系统限制安装|系統限制安裝|Installation blocked
+        安装失败|安裝失敗|Installation failed
         感谢清单|感謝清單|Credits
         项目|專案|Project
         作者或团队|作者或團隊|Author or team

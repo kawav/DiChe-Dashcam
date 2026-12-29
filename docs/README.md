@@ -72,7 +72,7 @@ v0.11.0 开始采用长期签名。发布前请用 `apksigner verify --print-cer
 
 GitHub Releases 使用 `v主版本.次版本.修订号`，例如 `v0.11.0`。升级时同时递增 `versionCode`，保持签名一致。把更新内容写在 Release 正文，建议使用短段落和项目符号，应用以纯文本展示。将对应 APK 单独附到正式 Release，保留构建脚本生成的名称。仅推送源码或只创建标签不会触发更新提醒。
 
-启动时在独立线程读取 [GitHub 最新正式版接口](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)。稳定版按三个数字分段比较。调试包查找 `DiChe-v0.12.0-debug.apk`，正式包查找 `DiChe-v0.12.0-release.apk`，版本号随目标版本变化。无匹配时打开该版本发布页。下载链接按仓库、标签和文件名构造。不会从更新正文提取链接，也不会自动下载安装。自定义仓库需使用 `https://github.com/owner/repo` 形式，其他地址会禁用检查。
+启动时在独立线程读取 [GitHub 最新正式版接口](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)。稳定版按三个数字分段比较。调试包查找 `DiChe-v0.12.0-debug.apk`，正式包查找 `DiChe-v0.12.0-release.apk`，版本号随目标版本变化。无匹配时打开该版本发布页。下载链接按仓库、标签和文件名构造。不会从更新正文提取链接。v0.13.0 起，用户选择「下载并安装」后，应用在私有缓存中下载 APK，校验 Release 附件的 size 与 digest、包名、签名和版本，再调用系统安装器。附件缺少 SHA-256 时仅提供发布页入口。首次授权和覆盖升级测试见 [更新验证](verification-0.13.md)。自定义仓库需使用 `https://github.com/owner/repo` 形式，其他地址会禁用检查。
 
 [UpdateTest](../app/src/androidTest/java/com/kawav/probe/UpdateTest.java) 在测试 APK 内模拟版本，不创建线上 Release。双端回归包含该项。单独测试请在已部署的专用模拟器执行
 

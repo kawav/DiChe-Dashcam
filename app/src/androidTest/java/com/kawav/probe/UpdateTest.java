@@ -40,7 +40,8 @@ final class UpdateTest implements ReleaseInfo.Source {
     }
     private static TextView find(View v,String text){
         if(!v.isShown())return null;
-        if(v instanceof TextView t&&t.getText().toString().contains(text))return t;
+        if(v instanceof TextView t&&t.getText().toString().contains(text)
+                &&!(t instanceof android.widget.Switch))return t;
         if(v instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++){
             TextView hit=find(g.getChildAt(i),text);
             if(hit!=null)return hit;
@@ -85,9 +86,26 @@ final class UpdateTest implements ReleaseInfo.Source {
         ReleaseInfo noApk=ReleaseInfo.parse(new JSONObject().put("tag_name","1.0.0").put("body",JSONObject.NULL));
         require(noApk.apk==null&&noApk.notes.isEmpty()&&noApk.page.endsWith("/tag/1.0.0"),"fallback");
         require(latest().apk.equals("https://github.com/"+ReleaseInfo.repo()+"/releases/download/v1.0.0/DiChe-v1.0.0-debug.apk"),"asset");
+        require(UpdateApk.allowed(new java.net.URL("https://release-assets.githubusercontent.com/a"))&&
+                !UpdateApk.allowed(new java.net.URL("http://github.com/a"))&&
+                !UpdateApk.allowed(new java.net.URL("https://github.com.example.invalid/a")),"redirect policy");
+        JSONObject asset=new JSONObject().put("state","uploaded").put("name","DiChe-v1.0.0-debug.apk")
+                .put("size",3).put("digest","sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+        JSONObject meta=new JSONObject().put("tag_name","v1.0.0").put("assets",new JSONArray().put(asset));
+        UpdateApk test=new UpdateApk(ctx,ReleaseInfo.parse(meta));
+        require(test.info.downloadable()&&!latest().downloadable(),"asset metadata");
+        File sample=File.createTempFile("verify",".part",ctx.getCacheDir());
+        try{
+            try(FileOutputStream out=new FileOutputStream(sample)){out.write(new byte[]{97,98,99});}
+            test.verifyDigest(sample);
+            try(FileOutputStream out=new FileOutputStream(sample)){out.write(new byte[]{97,98,100});}
+            try{test.verifyDigest(sample);throw new IOException("corruption accepted");}
+            catch(UpdateApk.Invalid expected){require("文件校验失败".equals(expected.getMessage()),"digest");}
+        }finally{sample.delete();}
         SharedPreferences prefs=ctx.getSharedPreferences("role",0);
         String saved=prefs.getString(AppInfoPanel.SKIP,null);
-        prefs.edit().remove(AppInfoPanel.SKIP).commit();
+        boolean automatic=prefs.getBoolean("autoUpdateCheck",true);
+        prefs.edit().remove(AppInfoPanel.SKIP).putBoolean("autoUpdateCheck",true).commit();
         try{
             launch();
             waitFor("banner",()->find("查看更新")!=null);
@@ -99,8 +117,8 @@ final class UpdateTest implements ReleaseInfo.Source {
             filter.addDataScheme("https");
             Instrumentation.ActivityMonitor monitor=runner.addMonitor(filter,null,true);
             try{
-                click("下载更新");
-                require(monitor.getHits()==1,"browser handoff");
+                click("打开发布页");
+                require(monitor.getHits()==1,"missing digest must use release page");
             }finally{runner.removeMonitor(monitor);}
             click("跳过此版本");
             waitFor("skip",()->find("查看更新")==null&&"1.0.0".equals(prefs.getString(AppInfoPanel.SKIP,"")));
@@ -123,9 +141,9 @@ final class UpdateTest implements ReleaseInfo.Source {
             waitFor("MIT",()->find("Copyright (c) 2026 kawav")!=null);
             click("返回");click("第三方许可");
             waitFor("Apache",()->find("Apache License")!=null);
-            return "PASS updates: startup, banner, notes, APK intent, skip, manual, newer, current, no release, offline, licenses";
+            return "PASS updates: startup, banner, notes, missing digest fallback, skip, manual, newer, current, no release, offline, licenses";
         } finally {
-            prefs.edit().putString(AppInfoPanel.SKIP,saved).commit();
+            prefs.edit().putString(AppInfoPanel.SKIP,saved).putBoolean("autoUpdateCheck",automatic).commit();
             finish();
         }
     }

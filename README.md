@@ -43,7 +43,7 @@ Trim multi-camera dashcam recordings on your Android head unit or phone. Scan a 
 
 ## 更新与反馈
 
-启动时自动检查 GitHub 最新正式版。点击顶部提醒可查看内容、下载或跳过。也可以在「设置 → 检查更新」手动查询。离线仍可剪裁。
+启动时检查 GitHub 最新正式版，可在设置中关闭或手动检查。离线仍可剪裁。v0.13.0 起可点顶部提醒选择「下载并安装」，收起后仍可查看进度。首次请允许此来源安装应用，返回后在系统安装器确认更新。v0.12.0 及更早版本仍需先手动安装新版。
 
 遇到问题可从「设置 → 打开诊断」导出日志。默认不包含原片。提交 [Issue](https://github.com/kawav/DiChe-Dashcam/issues) 前请检查附件，移除车牌、位置、二维码和个人信息。
 

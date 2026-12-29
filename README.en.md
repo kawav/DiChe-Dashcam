@@ -43,7 +43,7 @@ Override automatic device detection in Settings. If the phone cannot connect, sw
 
 ## Updates and support
 
-The app checks GitHub for a new stable release at startup. Tap the banner to read the notes, download the update or skip it. Check manually in Settings at any time. Trimming works offline.
+The app checks GitHub for a new stable release at startup. You can turn this off or check manually in Settings. Starting with v0.13.0, tap the banner and choose **Download & install**. Allow installs from this source if prompted, then confirm the update in Android. Versions up to v0.12.0 require a manual APK upgrade first. Trimming works offline.
 
 Export diagnostics from Settings if something goes wrong. Original footage is excluded by default. Review attachments for license plates, locations, QR codes and personal information before [opening an issue](https://github.com/kawav/DiChe-Dashcam/issues).
 

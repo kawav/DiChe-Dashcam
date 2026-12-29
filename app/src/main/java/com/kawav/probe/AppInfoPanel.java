@@ -3,6 +3,9 @@ package com.kawav.probe;
 import android.app.AlertDialog;
 import android.content.*;
 import android.net.Uri;
+import android.content.res.ColorStateList;
+import java.util.Locale;
+import static com.kawav.probe.UpdateFlow.State.*;
 import android.view.*;
 import android.widget.*;
 import java.io.*;
@@ -22,9 +25,18 @@ final class AppInfoPanel {
     private TextView state;
     private Button banner,checkButton;
     AlertDialog dialog;
+    static final int SAVE_APK=913;
+    private final UpdateFlow flow;
+    private AlertDialog updateDialog;
+    private TextView amount,percent;
+    private ProgressBar meter,strip;
+    private boolean blocked,limited;
+    private long reset;
+    private static final String AUTO="autoUpdateCheck";
 
     AppInfoPanel(HomeActivity a,SharedPreferences prefs,ReleaseInfo.Source source){
-        this.a=a;this.prefs=prefs;this.source=source;
+        this.a=a;this.prefs=prefs;this.source=source;flow=new UpdateFlow(a,prefs,this);
+        available=flow.restored();
     }
     private String t(String s){return a.t(s);}
 
@@ -33,6 +45,7 @@ final class AppInfoPanel {
         banner=a.button(center,"",true,()->details(available));
         banner.setBackgroundColor(a.ACCENT);
         ((LinearLayout.LayoutParams)banner.getLayoutParams()).topMargin=0;
+        strip=bar(center,4);
         refresh();
     }
     void settings(LinearLayout body){
@@ -40,6 +53,14 @@ final class AppInfoPanel {
         panel.setBaselineAligned(false);
         LinearLayout description=a.group(panel,false,false);
         a.text(description,t("迪车录像")+"    v"+BuildConfig.VERSION_NAME,19,a.INK,true);
+        android.widget.Switch auto=new android.widget.Switch(a);
+        auto.setText(t("启动时检查更新"));auto.setTextSize(a.wide?17:15);auto.setTextColor(a.INK);
+        auto.setMinHeight(a.dp(48));auto.setSwitchPadding(a.dp(12));
+        auto.setTrackTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked},{}},new int[]{a.ACCENT,a.MUTED}));
+        auto.setThumbTintList(ColorStateList.valueOf(a.INK));
+        auto.setChecked(prefs.getBoolean(AUTO,true));
+        auto.setOnCheckedChangeListener((v,checked)->prefs.edit().putBoolean(AUTO,checked).apply());
+        a.add(description,auto,0);
         LinearLayout row=a.group(panel,true,false);
         a.button(row,"关于",false,this::about);
         checkButton=a.button(row,"检查更新",false,()->check(true));
@@ -50,29 +71,39 @@ final class AppInfoPanel {
     private void refresh(){
         boolean skipped=available!=null&&available.version.equals(prefs.getString(SKIP,""));
         banner.setVisibility(a.selection!=null||available==null||skipped?View.GONE:View.VISIBLE);
-        if(available!=null)banner.setText(t("发现新版本")+"  v"+available.version+"    ·    "+t("查看更新")+"  ›");
+        if(available!=null&&flow.state==IDLE)banner.setText(t("发现新版本")+"  v"+available.version+"    ·    "+t("查看更新")+"  ›");
+        strip.setVisibility(banner.getVisibility()==View.VISIBLE&&flow.state==DOWNLOAD?View.VISIBLE:View.GONE);
+        if(available!=null&&flow.state!=IDLE)banner.setText(label()+"   ·   v"+available.version+"  ›");
         if(state!=null){
-            checkButton.setEnabled(!checking);
-            checkButton.setAlpha(checking?0.6f:1f);
+            checkButton.setEnabled(!checking&&!flow.active());
+            checkButton.setAlpha(checking||flow.active()?0.6f:1f);
             String msg=checking?t("正在检查更新…"):t(status);
             if(!checking&&available!=null&&status.isEmpty())
                 msg=t(skipped?"已跳过":"发现新版本")+"  v"+available.version;
+            if(!checking&&flow.state!=IDLE&&status.isEmpty())msg=label();
+            if(reset>System.currentTimeMillis())msg+="  "+new java.text.SimpleDateFormat("HH:mm",Locale.getDefault()).format(new java.util.Date(reset));
             state.setText(msg);
             state.setVisibility(msg.isEmpty()?View.GONE:View.VISIBLE);
         }
     }
     void check(boolean byUser){
+        if(flow.active()||!byUser&&!prefs.getBoolean(AUTO,true))return;
         if(ReleaseInfo.repo().isEmpty()){
             status="未配置 GitHub 仓库";refresh();return;
         }
         manual|=byUser;
         if(checking)return;
-        checking=true;refresh();
+        checking=true;limited=false;reset=0;refresh();
         network.execute(()->{
             try {
                 ReleaseInfo info=source.latest();
                 a.runOnUiThread(()->complete(info,false));
             }catch(Exception e){
+                if(e instanceof ReleaseInfo.Limited limited){
+                    Events.record(a,"检查更新 GitHub 限流");
+                    a.runOnUiThread(()->{this.limited=true;reset=limited.reset;complete(null,true);});
+                    return;
+                }
                 Events.failure(a,"检查更新",e);
                 a.runOnUiThread(()->complete(null,true));
             }
@@ -83,9 +114,11 @@ final class AppInfoPanel {
         checking=false;
         boolean show=manual;
         manual=false;
-        if(failed)status="无法检查更新，请联网后重试";
+        if(flow.active()){refresh();return;}
+        if(failed)status=limited?"GitHub 请求受限，请稍后重试":"无法检查更新，请联网后重试";
         else {
             available=info!=null&&ReleaseInfo.newer(info.version,BuildConfig.VERSION_NAME)?info:null;
+            flow.available(available);
             status=info==null?"暂无正式版":available==null?"已是最新版本":"";
             Events.record(a,"检查更新 "+(available==null?status:"v"+available.version));
         }
@@ -93,7 +126,7 @@ final class AppInfoPanel {
         if(show&&!failed&&available!=null&&inSettings&&a.foreground&&dialog==null)details(available);
     }
     void close(){
-        closed=true;
+        closed=true;flow.close();
         network.shutdownNow();
         if(dialog!=null)dialog.dismiss();
     }
@@ -125,26 +158,129 @@ final class AppInfoPanel {
         return row;
     }
     private void details(ReleaseInfo info){
-        if(info==null)return;
+        if(info==null||checking)return;
+        if(flow.state!=IDLE){transfer();return;}
         LinearLayout body=sheet();
         a.text(body,t("发现新版本")+"  v"+info.version,23,a.INK,true);
-        a.text(body,t("当前版本")+"  v"+BuildConfig.VERSION_NAME,15,a.MUTED,false);
+        a.text(body,t("当前版本")+"  v"+BuildConfig.VERSION_NAME+(info.downloadable()?"     ·     "+a.size(info.size):""),15,a.MUTED,false);
         a.text(body,"更新内容",18,a.ACCENT,true).setPadding(0,a.dp(10),0,0);
         TextView notes=a.text(body,"",16,a.INK,false);
         notes.setText(info.notes.isEmpty()?t("此版本未提供更新说明"):info.notes);
         notes.setTextIsSelectable(true);
-        if(info.apk==null)a.text(body,"请前往发布页选择适用的安装包。",14,a.MUTED,false);
+        if(!info.downloadable())a.text(body,"请前往发布页选择适用的安装包。",14,a.MUTED,false);
         LinearLayout actions=a.group(null,true,false);
         a.button(actions,"跳过此版本",false,()->{
             prefs.edit().putString(SKIP,info.version).apply();
             dialog.dismiss();refresh();
         });
-        Button get=a.button(actions,info.apk==null?"打开发布页":"下载更新",true,()->open(info.apk==null?info.page:info.apk));
+        Button get=a.button(actions,info.downloadable()?"下载并安装":"打开发布页",true,()->{
+            if(info.downloadable())flow.download(info);else open(info.page);
+        });
         get.setOnLongClickListener(v->copy(info.apk==null?info.page:info.apk));
         a.equalButtons(actions);
-        show(body,actions,670);
+        show(body,actions,670);updateDialog=dialog;
     }
 
+    private ProgressBar bar(LinearLayout parent,int height){
+        ProgressBar b=new ProgressBar(a,null,android.R.attr.progressBarStyleHorizontal);
+        b.setMax(1000);b.setProgressTintList(ColorStateList.valueOf(a.ACCENT));
+        b.setProgressBackgroundTintList(ColorStateList.valueOf(a.SOFT));
+        parent.addView(b,-1,a.dp(height));
+        return b;
+    }
+    boolean canLaunch(){return dialog==null||dialog==updateDialog;}
+    boolean resume(){
+        boolean installing=flow.state==STAGING||flow.returningFromSettings();
+        flow.resume();
+        return installing;
+    }
+    void dismissForInstaller(){
+        if(dialog!=null&&dialog==updateDialog){
+            dialog.dismiss();
+            dialog=null;
+        }
+    }
+    void tick(){
+        if(flow.state==READY&&blocked!=a.updateBlocked())changed();
+    }
+    private String label(){
+        return switch(flow.state){
+            case DOWNLOAD -> t("正在下载更新")+"  "+ratio()/10+"%";
+            case VERIFY -> t("正在校验安装包");
+            case STAGING -> t("正在准备安装");
+            case SAVING -> t("正在保存");
+            case READY -> t(a.updateBlocked()?"任务结束后可安装":"已下载，继续安装");
+            case FAILED -> t("下载失败");
+            default -> "";
+        };
+    }
+    private int ratio(){return available==null||available.size<=0?0:(int)(flow.bytes*1000/available.size);}
+    void progress(){
+        strip.setProgress(ratio());
+        if(dialog!=null&&dialog==updateDialog&&meter!=null&&flow.state==DOWNLOAD){
+            meter.setProgress(ratio());
+            percent.setText(ratio()/10+"%");
+            amount.setText(String.format(Locale.US,"%.2f / %.2f MiB     ·     %d KiB/s",
+                    flow.bytes/1048576.0,available.size/1048576.0,flow.speed/1024));
+        }
+        refresh();
+    }
+    void changed(){
+        blocked=a.updateBlocked();reset=0;
+        status="";
+        refresh();
+        if(dialog!=null&&dialog==updateDialog){
+            if(flow.state==IDLE)dialog.dismiss();
+            else transfer();
+        }else if(flow.state==READY&&!flow.reason.isEmpty()&&a.foreground&&dialog==null){
+            transfer();
+        }
+    }
+    private void transfer(){
+        LinearLayout body=sheet();
+        boolean fetching=flow.state==DOWNLOAD;
+        a.text(body,(fetching?t("正在下载更新"):label())+"   v"+available.version,21,a.INK,true);
+        meter=null;
+        if(fetching){
+            percent=a.text(body,"",34,a.ACCENT,true);
+            percent.setGravity(Gravity.CENTER);
+            meter=bar(body,16);
+            amount=a.text(body,"",16,a.MUTED,false);
+            amount.setGravity(Gravity.CENTER);
+        }else if(flow.active()){
+            ProgressBar spinner=bar(body,20);spinner.setIndeterminate(true);
+        }
+        if(!flow.reason.isEmpty())a.text(body,flow.reason,17,a.INK,false);
+        LinearLayout actions=a.group(null,true,false);
+        if(fetching||flow.state==VERIFY){
+            a.button(actions,"取消下载",false,flow::cancel);
+        }
+        if(flow.state==READY||flow.state==FAILED){
+            if(flow.state==READY){
+                if(a.updateBlocked())a.text(body,"请先结束任务、编辑或共享",16,a.MUTED,false);
+                a.button(body,"另存安装包",false,this::saveAs);
+            }
+            a.button(body,"打开发布页",false,()->open(available.page));
+        }
+        a.button(actions,"收起",flow.active(),()->dialog.dismiss());
+        if(flow.state==READY){
+            Button install=a.button(actions,"继续安装",true,flow::install);
+            install.setEnabled(!a.updateBlocked());install.setAlpha(install.isEnabled()?1f:0.45f);
+        }else if(flow.state==FAILED){
+            a.button(actions,"重试",true,()->flow.download(available));
+        }
+        a.equalButtons(actions);
+        show(body,actions,590);updateDialog=dialog;
+        if(fetching)progress();
+    }
+    private void saveAs(){
+        try{
+            a.startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE).setType("application/vnd.android.package-archive")
+                    .putExtra(Intent.EXTRA_TITLE,"DiChe-v"+available.version+".apk"),SAVE_APK);
+        }catch(ActivityNotFoundException|SecurityException ex){a.toast("保存失败");}
+    }
+    void save(Intent data){if(data!=null)flow.save(data.getData());}
     private void about(){
         LinearLayout body=sheet();
         a.text(body,t("迪车录像")+"    v"+BuildConfig.VERSION_NAME,23,a.INK,true);

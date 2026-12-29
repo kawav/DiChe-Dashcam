@@ -19,6 +19,7 @@ if ($LASTEXITCODE -ne 0 -or !($info -match "^package: name='com\.kawav\.byddashc
 }
 $permissions = @($info -match '^uses-permission')
 $allowed = @(
+    "uses-permission: name='android.permission.REQUEST_INSTALL_PACKAGES'",
     "uses-permission: name='android.permission.CAMERA'",
     "uses-permission: name='android.permission.INTERNET'",
     "uses-permission: name='android.permission.WRITE_EXTERNAL_STORAGE' maxSdkVersion='28'",
