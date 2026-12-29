@@ -13,6 +13,8 @@ final class RecordingSources {
     static final String[] TYPES={"Event","Normal","EVT"};
     static final String[] LABELS={"锁定视频","普通录像","哨兵录像"};
     static final int[] ORDER={1,0,2};
+    // The first three targets are individual custom paths. The other two are SD card groups.
+    static final int RECORDER=3,SENTRY=4;
     static int slot(String type){return "Event".equals(type)?0:"EVT".equals(type)?2:1;}
     static String label(String type){return LABELS[slot(type)];}
     static String leaf(String path){return display(path).replaceFirst("^.*[:/]","");}
@@ -52,6 +54,22 @@ final class RecordingSources {
     static String display(String v){
         return tree(v)?doc(v):v;
     }
+    // A picker hint for the standard Android storage provider. The user still grants each tree.
+    Uri initialFolder(int target){
+        if(target!=RECORDER&&target!=SENTRY)return null;
+        String group=target==RECORDER?"Recorder":"SentryMode";
+        for(int k:target==RECORDER?ORDER:new int[]{2,1,0}){
+            String path=value[k];
+            if(!tree(path)||!"com.android.externalstorage.documents".equals(root(path).getAuthority()))continue;
+            String id=doc(path);
+            String suffix=StorageIndex.PATHS[k];
+            int start=id.length()-suffix.length();
+            if(start<=0||!id.regionMatches(true,start,suffix,0,suffix.length()))continue;
+            if(id.charAt(start-1)!=':'&&id.charAt(start-1)!='/')continue;
+            return DocumentsContract.buildDocumentUri(root(path).getAuthority(),id.substring(0,start)+group);
+        }
+        return null;
+    }
     static String child(Context c,String parent,String name) throws IOException {
         if(!tree(parent)){
             File f=new File(parent,name);
@@ -80,6 +98,32 @@ final class RecordingSources {
     void bind(Context c,int slot,String path)throws IOException{
         if(!readable(c,path))throw new IOException("不可读，请重新授权");
         value[slot]=path;
+    }
+    // Never expand a grant for one group into the other group. Only mutate a draft.
+    int bindTarget(Context c,int target,String path)throws IOException{
+        String name=leaf(path);
+        boolean recorder="Recorder".equalsIgnoreCase(name),sentry="SentryMode".equalsIgnoreCase(name);
+        for(int k:ORDER)if(TYPES[k].equalsIgnoreCase(name)){
+            if(target!=k&&target!=(k==2?SENTRY:RECORDER))return 0;
+            bind(c,k,path);
+            return 1<<k;
+        }
+        if(target==RECORDER||target==SENTRY){
+            if(target==RECORDER?sentry:recorder)return 0;
+            int mask=0;
+            for(int k:ORDER)if((k==2)==(target==SENTRY)){
+                String folder=child(c,path,TYPES[k]);
+                if(folder!=null){bind(c,k,folder);mask|=1<<k;}
+            }
+            return mask;
+        }
+        if(recorder||sentry){
+            if((target==2)!=sentry)return 0;
+            path=child(c,path,TYPES[target]);
+            if(path==null)return 0;
+        }
+        bind(c,target,path);
+        return 1<<target;
     }
     int discover(Context c,String root)throws IOException{
         String name=leaf(root);

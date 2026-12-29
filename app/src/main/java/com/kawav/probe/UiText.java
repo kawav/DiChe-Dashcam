@@ -7,6 +7,40 @@ final class UiText {
     private static final Map<String,String[]> words=new HashMap<>();
     static {
         String data="""
+        已取消授权，原有设置不变。|已取消授權，原有設定不變。|Canceled. Your settings are unchanged.
+        请选择 Recorder，里面应有 Normal 或 Event。|請選擇 Recorder，裡面應有 Normal 或 Event。|Choose Recorder containing Normal or Event.
+        请选择 SentryMode，里面应有 EVT。|請選擇 SentryMode，裡面應有 EVT。|Choose SentryMode containing EVT.
+        系统无法选择文件夹，请切换到右侧标签授权存储访问。|系統無法選擇資料夾，請切換到右側分頁授權儲存空間存取。|Folder picker unavailable. Use the tab on the right to grant storage access.
+        未开启存储权限。可重试，或切换到「仅授权录像目录」。|未開啟儲存權限。可重試，或切換到「僅授權錄影目錄」。|Storage access is off. Try again or use Folder access only.
+        无法打开系统权限设置，请切换到「仅授权录像目录」。|無法開啟系統權限設定，請切換到「僅授權錄影目錄」。|Cannot open system settings. Use Folder access only.
+        选择要更改的录像来源|選擇要更改的錄影來源|Choose a source to customize
+        所选目录与录像类型不符，请重新选择。|所選目錄與錄影類型不符，請重新選擇。|This folder belongs to another category. Select a matching folder.
+        管理录像来源|管理錄影來源|Manage recording sources
+        可移动存储|卸除式儲存空間|Removable storage
+        共享存储|共用儲存空間|Shared storage
+        %d 条录像|%d 筆錄影|%d clips
+        1 条录像|1 筆錄影|1 clip
+        三类录像都已授权。更换存储卡后，可为对应目录重新授权。|三類錄影都已授權。更換記憶卡後，可為對應目錄重新授權。|All three categories are authorized. Grant access again if you change the SD card.
+        行车记录仪已授权。需要哨兵录像时，再授权 SentryMode。|行車記錄器已授權。需要哨兵錄影時，再授權 SentryMode。|Dashcam access granted. Add SentryMode if you need sentry clips.
+        哨兵目录已授权。需要普通或锁定录像时，再授权 Recorder。|哨兵目錄已授權。需要普通或鎖定錄影時，再授權 Recorder。|Sentry access granted. Add Recorder for normal or locked clips.
+        已授权的目录可单独使用，缺少其他目录不影响查看。|已授權的目錄可單獨使用，缺少其他目錄不影響查看。|You can use the authorized folders even if others are missing.
+        当前页|目前分頁|Selected tab
+        存储权限仍已开启。若只想访问指定目录，请先授权下方目录，再到右侧标签关闭系统权限。|儲存權限仍已開啟。若只想存取指定目錄，請先授權下方目錄，再到右側分頁關閉系統權限。|Storage access is still on. For folder-only access, grant the folders below, then turn off storage access in the other tab.
+        两个目录可分别授权，按需选择。没有哨兵录像可跳过 SentryMode。|兩個目錄可分別授權，按需選擇。沒有哨兵錄影可略過 SentryMode。|Grant either folder or both. Skip SentryMode if you have no sentry recordings.
+        点下方授权按钮，在记录仪 SD 卡进入同名目录，点「使用此文件夹」→「允许」。|點下方授權按鈕，在記錄器 SD 卡進入同名目錄，點「使用這個資料夾」→「允許」。|Tap a button below, open the matching folder on the dashcam SD card, then tap “Use this folder” → “Allow”.
+        请检查 SD 卡和目录名称，再点「重新检测」。|請檢查 SD 卡和目錄名稱，再點「重新檢測」。|Check the SD card and folder names, then tap Check again.
+        目录名称不同？用「自定义目录」为某一类录像指定路径。|目錄名稱不同？用「自訂目錄」為某一類錄影指定路徑。|Different folder names? Use Custom folder to set a path for one category.
+        一次授权，自动查找三类录像|一次授權，自動尋找三類錄影|One permission for all three categories
+        自动查找记录仪 SD 卡和共享存储。已指定的目录优先，可在「自定义目录」中恢复自动。|自動尋找記錄器 SD 卡和共用儲存空間。已指定的目錄優先，可在「自訂目錄」中恢復自動。|Searches the SD card and shared storage. Saved paths take priority. Use Custom folder to restore automatic scanning.
+        为「迪车录像」开启「允许管理所有文件」，返回后自动扫描。|為「迪車錄像」開啟「允許管理所有檔案」，返回後自動掃描。|Enable “Allow access to manage all files” for DiChe Dashcam, then return to scan automatically.
+        此权限可读写共享存储中的其他文件。|此權限可讀寫共用儲存空間中的其他檔案。|This also allows reading and writing other files in shared storage.
+        此权限可读取共享存储中的其他文件。|此權限可讀取共用儲存空間中的其他檔案。|This also allows reading other files in shared storage.
+        哨兵模式  ·  SentryMode|哨兵模式  ·  SentryMode|Sentry mode  ·  SentryMode
+        行车记录仪  ·  Recorder|行車記錄器  ·  Recorder|Dashcam  ·  Recorder
+        重新授权 SentryMode|重新授權 SentryMode|Reauthorize SentryMode
+        授权 SentryMode|授權 SentryMode|Allow SentryMode
+        重新授权 Recorder|重新授權 Recorder|Reauthorize Recorder
+        授权 Recorder|授權 Recorder|Allow Recorder
         迪车录像|迪車錄像|DiChe Dashcam
         锁定视频|鎖定影片|Locked
         哨兵录像|哨兵錄影|Sentry
@@ -26,13 +60,6 @@ final class UiText {
         录像布局|錄影佈局|Layout
         修正录像布局|修正錄影佈局|Change layout
         重新识别|重新辨識|Detect again
-        选择录像分类|選擇錄影分類|Assign a category
-        选择录像文件夹|選擇錄影資料夾|Choose recording folder
-        选择 Recorder、SentryMode 或其录像子目录。|選擇 Recorder、SentryMode 或其錄影子目錄。|Select Recorder, SentryMode or a recording subfolder.
-        自动查找普通录像、锁定视频和哨兵录像。|自動尋找普通錄影、鎖定影片和哨兵錄影。|Scans for normal, locked and sentry videos.
-        普通录像 · Recorder/Normal     锁定视频 · Recorder/Event     哨兵录像 · SentryMode/EVT|普通錄影 · Recorder/Normal     鎖定影片 · Recorder/Event     哨兵錄影 · SentryMode/EVT|Normal · Recorder/Normal     Locked · Recorder/Event     Sentry · SentryMode/EVT
-        没有找到 Normal、Event 或 EVT，请检查所选目录。|沒有找到 Normal、Event 或 EVT，請檢查所選目錄。|No Normal, Event or EVT folder found. Check your selection.
-        请检查 SD 卡中的 Recorder 和 SentryMode 目录。|請檢查 SD 卡中的 Recorder 和 SentryMode 目錄。|Check Recorder and SentryMode on the SD card.
         正在等待记录仪存储卡…|正在等待記錄器記憶卡…|Waiting for the SD card…
         点画面播放或暂停，设置起点和终点后剪裁完整画面。|點畫面播放或暫停，設定起點與終點後剪裁完整畫面。|Tap to play or pause. Set the start and end to trim the full frame.
         已开启存储权限|已開啟儲存權限|Storage access enabled
@@ -40,46 +67,18 @@ final class UiText {
         管理系统权限|管理系統權限|System permissions
         自定义目录|自訂目錄|Custom folder
         授权后默认启用。关闭仅停止扫描，保留原片和目录授权。|授權後預設啟用。關閉僅停止掃描，保留原片和目錄授權。|Granted folders are on by default. Turning one off keeps its files and permission.
-        录像来源已关闭|錄影來源已關閉|Recording sources are off
         请在录像来源中开启需要查看的目录。|請在錄影來源中開啟需要查看的目錄。|Enable folders in Recording sources to see their videos.
         已禁用|已停用|Off
         已启用|已啟用|On
-        仅授权 Recorder 时，可另选 SentryMode 或 EVT 添加哨兵录像。|僅授權 Recorder 時，可另選 SentryMode 或 EVT 加入哨兵錄影。|To include sentry videos, also select SentryMode or EVT.
         已保存录像来源|已儲存錄影來源|Recording sources saved
-        稍后设置|稍後設定|Later
-        添加哨兵录像|加入哨兵錄影|Add sentry folder
-        如何读取行车录像？|如何讀取行車錄影？|How would you like to access recordings?
-        任选一种即可。授权后自动扫描，无需再点保存。|任選一種即可。授權後自動掃描，無須再按儲存。|Choose one option. Scanning starts automatically after approval.
-        仅授权录像目录  ·  推荐|僅授權錄影目錄  ·  推薦|Recording folder only  ·  Recommended
-        只读取所选文件夹，适合大多数车机。|只讀取所選資料夾，適合大多數車機。|Read only the folder you choose. Suitable for most cars.
-        在系统文件选择器中找到记录仪 SD 卡。|在系統檔案選擇器中找到行車記錄器的 SD 卡。|Select the dashcam SD card in the system file picker.
-        点「使用此文件夹」，再点「允许」。|點「使用這個資料夾」，再點「允許」。|Tap “Use this folder”, then “Allow”.
         允许访问所有文件|允許存取所有檔案|All files access
         允许读取存储|允許讀取儲存空間|Allow storage access
-        无法选文件夹时使用。此权限可读写共享存储中的其他文件。|無法選資料夾時使用。此權限可讀寫共用儲存空間中的其他檔案。|If the picker is unavailable. Grants read and write access to other shared files.
-        无法选文件夹时使用。此权限可读取共享存储中的其他文件。|無法選資料夾時使用。此權限可讀取共用儲存空間中的其他檔案。|If the picker is unavailable. Grants read access to other shared files.
-        在系统设置中确认应用为「迪车录像」。|在系統設定中確認應用程式為「迪車錄像」。|Find DiChe Dashcam in system settings.
-        开启「允许管理所有文件」，然后返回应用。|開啟「允許管理所有檔案」，然後返回應用程式。|Enable “Allow access to manage all files”, then go back.
-        点下方按钮，等待系统权限请求。|點下方按鈕，等待系統權限要求。|Tap the button below to request access.
         在系统权限请求中点「允许」。|在系統權限要求中點「允許」。|Tap “Allow” in the permission request.
-        保留已有目录，可在目录管理中恢复自动查找。|保留已有目錄，可在目錄管理中恢復自動尋找。|Saved folders are kept. Use Edit folders to restore automatic scanning.
         打开所有文件访问设置|開啟所有檔案存取設定|Open all files access settings
-        其他操作|其他操作|Other options
-        选择授权方式|選擇授權方式|Choose how to grant access
         在车机上使用？请在「设置 → 设备类型」选择「车机」，再回到录像页授权。|在車機上使用？請在「設定 → 裝置類型」選擇「車機」，再回到錄影頁授權。|Using a head unit? Select Car under Settings → Device type, then return to Clips to grant access.
-        已取消选择。可重新选择 Recorder，或使用另一种方式。|已取消選擇。可重新選擇 Recorder，或使用另一種方式。|Selection canceled. Choose Recorder again or use the other option.
         无法读取所选目录。请检查存储卡，重新选择或改用另一种方式。|無法讀取所選目錄。請檢查記憶卡，重新選擇或改用另一種方式。|Cannot read this folder. Check the SD card, then retry or use the other option.
-        系统无法选择文件夹。请使用存储权限自动查找，或在「管理录像目录」中浏览。|系統無法選擇資料夾。請使用儲存權限自動尋找，或在「管理錄影目錄」中瀏覽。|Folder picker unavailable. Grant storage access for automatic scanning or browse via Edit folders.
-        未开启存储权限。可重试，或只授权 Recorder 文件夹。|未開啟儲存權限。可重試，或只授權 Recorder 資料夾。|Storage access is off. Try again or grant access to Recorder only.
-        无法打开系统权限设置，请选择录像文件夹。|無法開啟系統權限設定，請選擇錄影資料夾。|Cannot open permission settings. Select a recording folder.
         检查录像目录失败，请检查 SD 卡后刷新。|檢查錄影目錄失敗，請檢查 SD 卡後重新整理。|Folder check failed. Check the SD card and refresh.
         正在检查录像目录…|正在檢查錄影目錄…|Checking recording folders…
-        授权成功，已找到 %d 条录像|授權成功，已找到 %d 筆錄影|Access granted. Recordings found: %d
-        已连接目录，暂时没有录像|已連接目錄，暫時沒有錄影|Folder connected. No recordings yet.
-        已获得权限，未找到录像目录|已取得權限，找不到錄影目錄|Access granted. Recording folders not found.
-        原目录暂时无法读取。请检查 SD 卡，或重新选择一种授权方式。|原目錄暫時無法讀取。請檢查 SD 卡，或重新選擇一種授權方式。|Saved folders are unavailable. Check the SD card or choose an access option again.
-        未发现 MP4 文件。请检查存储卡和录像目录，再点「刷新」。|未發現 MP4 檔案。請檢查記憶卡和錄影目錄，再點「重新整理」。|No MP4 files found. Check the SD card and recording folders, then tap Refresh.
-        请检查 SD 卡和自定义目录。可在「管理录像目录」中恢复自动查找。|請檢查 SD 卡和自訂目錄。可在「管理錄影目錄」中恢復自動尋找。|Check the SD card and custom folders. Use Edit folders to restore automatic scanning.
         未连接 Wi-Fi，请加入车机热点或使用手车互联|未連接 Wi-Fi，請加入車機熱點或使用手車互聯|Join the car hotspot or use phone integration.
         未找到可用地址，请打开车机热点或连接 Wi-Fi|找不到可用位址，請開啟車機熱點或連接 Wi-Fi|No local address. Start the car hotspot or join Wi-Fi.
         车机未响应，请检查两端能否互访，或改用车机热点|車機未回應，請檢查兩端能否互訪，或改用車機熱點|No reply. Check device isolation or use the car hotspot.
@@ -116,10 +115,16 @@ final class UiText {
         自动发现附近设备|自動探索附近裝置|Discover nearby devices
         自动连接可信设备|自動連線可信裝置|Connect to trusted devices
         断线自动重试|斷線自動重試|Retry when disconnected
-        可信设备|可信裝置|Trusted devices
-        暂无可信设备|暫無可信裝置|No trusted devices
-        移除可信设备|移除可信裝置|Forget this device
-        移除后需重新配对。|移除後需重新配對。|Pair again before reconnecting.
+        已保存的连接|已儲存的連線|Saved connections
+        已保存的连接  %d  %s|已儲存的連線  %d  %s|Saved connections  %d  %s
+        记住后，两端会交换设备名称，方便识别和管理连接。|記住後，兩端會交換裝置名稱，方便識別和管理連線。|Remembering this connection shares device names so you can recognize each device.
+        暂无已保存的连接。配对时在车机勾选「记住此设备」即可保存。|尚無已儲存的連線。配對時在車機勾選「記住此裝置」即可儲存。|No saved connections. Select Remember this device on the head unit when pairing.
+        未连接|未連線|Disconnected
+        上次连接|上次連線|Last connected
+        删除已保存的连接？|刪除已儲存的連線？|Forget this connection?
+        仅删除本机的这条配对记录，下次连接需要重新配对。|僅刪除本機的這筆配對紀錄，下次連線需要重新配對。|Remove only this pairing from this device. You will need to pair again.
+        将断开当前连接，未完成的传输会中断。下次连接需要重新配对。|將中斷目前連線及進行中的傳輸。下次連線需要重新配對。|This disconnects the device and interrupts any transfers. You will need to pair again.
+        断开并删除|中斷並刪除|Disconnect and forget
         已移除|已移除|Device removed
         打开手机应用点选车机，或扫描左侧配对码，核对两端验证码。|開啟手機應用程式點選車機，或掃描配對碼，核對兩端驗證碼。|Select this head unit in the phone app or scan the QR. Compare both codes.
         新设备请先核对验证码|新裝置請先核對驗證碼|Compare the codes before pairing

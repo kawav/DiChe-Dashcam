@@ -66,6 +66,7 @@ final class Pairing {
     final String token,run,pin;
     volatile String code;
     String credential;
+    private boolean remembered,sendName;
     boolean discovered,automatic;
     long latency;
     final InetSocketAddress address;
@@ -82,6 +83,7 @@ final class Pairing {
         ctx=c.getApplicationContext();token=parts[2];code=client.substring(0,6);run=parts[4];
         pin=parts[3];
         credential=LinkTrust.known(ctx,pin);
+        remembered=!credential.isEmpty();
         if(credential.isEmpty())credential=LinkTrust.random()+LinkTrust.random();
         SSLContext ssl=SSLContext.getInstance("TLS");
         ssl.init(null,new TrustManager[]{new X509TrustManager(){
@@ -137,15 +139,26 @@ final class Pairing {
             socket.setSoTimeout(timeout==5500?20000:timeout);
             socket.startHandshake();
             if(auth)body.put("credential",credential).put("auto",automatic).put("run",run);
+            boolean naming=sendName&&"status".equals(action);
+            if(naming)body.put("device",LinkTrust.deviceName(ctx));
             write(socket.getOutputStream(),probe?new JSONObject().put("op","hello").put("run",run):
                     body.put("op",auth&&discovered?"join":action).put("token",token).put("client",client));
             InputStream in=socket.getInputStream();
             JSONObject reply=read(in,1024*1024);
             if(reply.has("error")) throw new IOException(reply.getString("error"));
+            if(naming)sendName=false;
             if(auth&&reply.optBoolean("smart")){
                 code=LinkTrust.code(pin,run,client,credential);
-                if("ready".equals(reply.optString("state"))&&reply.optBoolean("remember"))
-                    LinkTrust.remember(ctx,false,pin,credential);
+                if("ready".equals(reply.optString("state")))synchronized(LinkTrust.class){
+                    // A delayed reply from a forgotten connection must not restore it.
+                    if(remembered&&!credential.equals(LinkTrust.known(ctx,pin)))throw new IOException("配对已结束，请重新选择车机");
+                    if(reply.optBoolean("remember")){
+                        LinkTrust.remember(ctx,false,pin,credential,reply.optString("device"),address.getAddress().getHostAddress());
+                        remembered=true;sendName=reply.has("device");
+                    }else if(remembered){
+                        LinkTrust.forget(ctx,false,pin);remembered=false;
+                    }
+                }
             }
             if(action.equals("download")) {
                 Movies.Entry saved=Movies.publish(ctx,"Mobile",in,reply.getLong("bytes"),reply.getString("sha"),progress);

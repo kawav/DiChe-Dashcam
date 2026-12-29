@@ -31,6 +31,10 @@ final class AccessTest {
             draft.value[0]="previous";
             check(draft.bindRecorder(ctx,parent.getPath())==0,"Unrelated folder accepted");
             check(normal.mkdir(),"Create Normal");
+            RecordingSources limited=new RecordingSources();
+            limited.setEnabled(1,false);
+            check(limited.bindTarget(ctx,RecordingSources.RECORDER,parent.getPath())==2,"Normal-only card");
+            check(limited.enabled(2)==0,"Keep explicit opt-out on reauthorization");
             check(draft.bindRecorder(ctx,parent.getPath())==1,"Normal only");
             check(Arrays.equals(draft.value,new String[]{"previous",normal.getPath(),""}),"Lost other source");
             check(event.mkdir(),"Create Event");
@@ -40,6 +44,18 @@ final class AccessTest {
             File sentry=new File(parent,"SentryMode"),evt=new File(sentry,"EVT");
             try{
                 check(evt.mkdirs(),"EVT fixture");
+                RecordingSources grouped=new RecordingSources();
+                check(grouped.bindTarget(ctx,RecordingSources.RECORDER,parent.getPath())==3,"Recorder group");
+                check(grouped.value[2].isEmpty(),"Recorder must not include nested sentry");
+                check(grouped.bindTarget(ctx,RecordingSources.SENTRY,sentry.getPath())==4,"Sentry group");
+                String[] expected={event.getPath(),normal.getPath(),evt.getPath()};
+                check(Arrays.equals(grouped.value,expected),"Two independent groups");
+                check(grouped.bindTarget(ctx,RecordingSources.RECORDER,sentry.getPath())==0,"Wrong group");
+                check(grouped.bindTarget(ctx,RecordingSources.SENTRY,normal.getPath())==0,"Wrong child");
+                check(grouped.bindTarget(ctx,1,event.getPath())==0,"Wrong custom slot");
+                check(grouped.bindTarget(ctx,RecordingSources.SENTRY,evt.getPath())==4,"Direct EVT");
+                check(grouped.bindTarget(ctx,RecordingSources.RECORDER,event.getPath())==1,"Direct Event");
+                check(Arrays.equals(grouped.value,expected),"Unrelated mappings must survive");
                 check(draft.discover(ctx,parent.getPath())==3,"Combined parent");
                 for(File file:new File[]{normal,event,sentry,evt})check(draft.discover(ctx,file.getPath())==1,"Direct binding");
                 check(draft.value[2].equals(evt.getPath()),"EVT source");

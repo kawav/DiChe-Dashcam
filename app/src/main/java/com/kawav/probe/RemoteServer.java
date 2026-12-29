@@ -18,7 +18,7 @@ final class RemoteServer extends LocalServer {
     private final Approval prompt;
     private String applicant;
     final String pin;
-    private String sessionToken,verifier="";
+    private String sessionToken,verifier="",peerIp="";
     private boolean remember;
     volatile long seen,probed;
     private long requested;
@@ -54,8 +54,8 @@ final class RemoteServer extends LocalServer {
         allowed=accept; denied=!accept;
         if(accept){
             remember=save&&!verifier.isEmpty();
-            if(remember)LinkTrust.remember(ctx,true,verifier,"allowed");
-            else if(!verifier.isEmpty())LinkTrust.store(ctx,true).edit().remove(verifier).apply();
+            if(remember)LinkTrust.remember(ctx,true,verifier,"allowed","",peerIp);
+            else if(!verifier.isEmpty())LinkTrust.forget(ctx,true,verifier);
             seen=android.os.SystemClock.elapsedRealtime();connected();
         }
         Events.record(ctx,"配对确认 "+run+" accepted="+allowed);
@@ -64,7 +64,7 @@ final class RemoteServer extends LocalServer {
     synchronized String peer(){return verifier;}
     synchronized boolean pending(){return applicant!=null&&!allowed&&!denied;}
     synchronized boolean expired(){return pending()&&android.os.SystemClock.elapsedRealtime()-requested>45000;}
-    private synchronized String authorize(JSONObject request) throws Exception {
+    private synchronized String authorize(JSONObject request,String ip) throws Exception {
         String id=request.getString("client");
         String action=request.optString("op"),ticket=request.optString("token");
         boolean join="join".equals(action);
@@ -78,13 +78,15 @@ final class RemoteServer extends LocalServer {
             boolean known=smart&&LinkTrust.store(ctx,true).contains(hash)&&LinkTrust.enabled(ctx,"autoLink");
             if(request.optBoolean("auto")&&!known)return "manual";
             if(applicant==null||(!id.equals(applicant)&&allowed&&known&&hash.equals(verifier))){
-                applicant=id;sessionToken=ticket;verifier=hash;requested=now;
+                applicant=id;sessionToken=ticket;verifier=hash;requested=now;peerIp=ip;
                 if(known)approve(true,true);
                 else prompt.request(smart?LinkTrust.code(pin,run,id,secret):id.substring(0,6));
             }
             if(!verifier.equals(hash))return "denied";
         }
         if(!id.equals(applicant)||!ticket.equals(sessionToken))return "denied";
+        if(allowed&&remember&&"status".equals(action)&&request.has("device"))
+            LinkTrust.namePhone(ctx,verifier,request.optString("device"));
         if(allowed)seen=now;
         return allowed?"ready":"waiting";
     }
@@ -156,9 +158,10 @@ final class RemoteServer extends LocalServer {
             }
             return;
         }
-        String state=authorize(r);
+        String state=authorize(r,peer.getInetAddress().getHostAddress());
         JSONObject answer=new JSONObject();
         if("pair".equals(action)||"join".equals(action)) {
+            if("ready".equals(state)&&remember)answer.put("device",LinkTrust.deviceName(ctx));
             Pairing.write(out,answer.put("state",state).put("smart",true).put("remember",remember));return;
         }
         if("bye".equals(action)&&("ready".equals(state)||"waiting".equals(state))){

@@ -24,7 +24,7 @@ import org.json.*;
 public final class HomeActivity extends Activity {
     int BG=0xff0b1320,PANEL=0xff152338,ACCENT=0xff63e2bf,INK=0xffeff5ff,
             MUTED=0xffaabed6,SOFT=0xff243951,DANGER=0xffff998a;
-    static final int IMAGE=1,VIDEO=2,TREE=3,CAMERA=4,SETTINGS=5,DIAG=6,SAVE=7,MOBILE_TREE=8,QUICK_TREE=9;
+    static final int IMAGE=1,VIDEO=2,CAMERA=4,SETTINGS=5,DIAG=6,SAVE=7,MOBILE_TREE=8,SOURCE_TREE=10;
     private final AccessGuide accessGuide=new AccessGuide(this);
     private static final String[] TABS={"录像","任务","连接","设置"};
     private static SplitJob jobs;
@@ -124,7 +124,7 @@ public final class HomeActivity extends Activity {
                     busy=false;
                     if(isDestroyed())return;
                     if(waiting) {waiting=false;phone=null;render();}
-                    if(car&&lastIndex==null&&"扫描录像".equals(title)){accessGuide.scanFailed();render();}
+                    if(car&&"扫描录像".equals(title))accessGuide.scanFailed();
                     String reason=e.getMessage();
                     String msg=reason!=null && reason.matches("[\\p{IsHan}， 、]+") ? reason : "请检查网络、授权或文件，详情见诊断";
                     message(title+"失败 · "+msg);toast(msg);
@@ -159,22 +159,23 @@ public final class HomeActivity extends Activity {
     }
     @Override public void onConfigurationChanged(Configuration c) {super.onConfigurationChanged(c);render();}
     boolean updateBlocked(){
-        return busy||jobs.busy()||downloading||selection!=null||current!=null||sourcePanel!=null
+        return busy||jobs.busy()||downloading||selection!=null||current!=null||editingSources()
                 ||starting!=null||server!=null||waiting;
     }
-    @Override protected void onResume(){super.onResume();foreground=true;boolean installing=infoPanel.resume();main.post(tick);if(pausedOnce&&!installing&&selection==null&&car&&tab==0&&!busy&&current==null&&sourcePanel==null)refresh();pausedOnce=false;}
+    @Override protected void onResume(){super.onResume();foreground=true;boolean installing=infoPanel.resume();main.post(tick);if(pausedOnce&&!installing&&selection==null&&car&&tab==0&&!busy&&current==null)refresh();pausedOnce=false;}
     @Override protected void onPause(){if(current!=null)current.pause();pausedOnce=true;foreground=false;smart.pause();main.removeCallbacks(tick);super.onPause();}
     @Override protected void onDestroy(){
         if(selection!=null)selection.end();
         infoPanel.close();
         unregisterReceiver(storageChanges);
         shutdown();worker.shutdownNow();main.removeCallbacksAndMessages(null);
-        if(current!=null)current.close();if(sourcePanel!=null)sourcePanel.cancel();thumbnails.shutdownNow();paging.shutdownNow();
+        if(current!=null)current.close();thumbnails.shutdownNow();paging.shutdownNow();
         super.onDestroy();
     }
     @Override public void onBackPressed(){
         if(busy){toast("正在处理，请稍候");return;}
         if(selection!=null){selection.back();return;}
+        if(editingSources()){go(sourceReturn);return;}
         if(tab!=0) {go(0);return;}
         if(jobs.busy() || server!=null || phone!=null) {
             alert().setTitle(t("退出应用？")).setMessage(t("退出将断开连接。剪裁期间请留在前台。"))
@@ -194,7 +195,7 @@ public final class HomeActivity extends Activity {
     void go(int index){
         if(index==2&&tab!=2&&server==null&&phone==null)smart.enter();
         if(tab==2&&index!=2&&server instanceof RemoteServer r&&!r.paired()&&!r.pending()&&LinkTrust.enabled(HomeActivity.this,"discovery"))shutdown();
-        tab=index;message("");render();
+        sourceReturn=-1;accessGuide.clear();tab=index;message("");render();
         if(index==0 && remoteMode && remoteAxis==null && phone!=null && !waiting && !busy)refresh();
     }
     private int filter=7;
@@ -202,7 +203,9 @@ public final class HomeActivity extends Activity {
     int language,theme,font;
     private RecordingSources sources=new RecordingSources();
     private StorageIndex lastIndex;
-    SourcePanel sourcePanel;
+    private int sourceReturn=-1;
+    boolean editingSources(){return sourceReturn>=0;}
+    private boolean showSources(){return car&&selection==null&&(items.isEmpty()||editingSources());}
     ClipEditor current;
     private final ExecutorService thumbnails=Executors.newSingleThreadExecutor();
     private final android.util.LruCache<String,Bitmap> images=new android.util.LruCache<>(28);
@@ -256,7 +259,7 @@ public final class HomeActivity extends Activity {
             lists=group(null,false,false);center.addView(lists,new LinearLayout.LayoutParams(-1,0,1));
             body.setPadding(tab==0?pad:0,dp(4),tab==0?pad:0,dp(8));
             if(tab==0){
-                if(car&&selection==null&&items.isEmpty()){
+                if(showSources()){
                     ScrollView scroll=new ScrollView(this);
                     scroll.addView(body);
                     lists.addView(scroll,new LinearLayout.LayoutParams(-1,-1));
@@ -314,11 +317,9 @@ public final class HomeActivity extends Activity {
             LinearLayout src=group(tools,false,true);
             text(src,"录像来源",20,INK,true);
             for(int i:RecordingSources.ORDER){
-                String path=sources.value[i];
-                text(src,t(RecordingSources.LABELS[i])+"  ·  "+(lastIndex!=null&&(lastIndex.enabled&(1<<i))==0?t("已禁用")+"  ·  ":"")+(path.isEmpty()?StorageIndex.PATHS[i]:path.equals("-")?t("待授权"):RecordingSources.display(path)),15,MUTED,false);
+                text(src,t(RecordingSources.LABELS[i])+"  ·  "+SourcePanel.summary(this,lastIndex,sources,i),15,MUTED,false);
             }
-            if(AccessGuide.needsAccess(lastIndex))button(src,"选择授权方式",true,()->go(0));
-            else button(src,"管理录像目录",true,this::directory);
+            button(src,"管理录像来源",true,this::directory);
         }
         LinearLayout log=group(tools,false,true);
         text(log,"诊断与日志",20,INK,true);
@@ -342,54 +343,45 @@ public final class HomeActivity extends Activity {
             panel.addView(new View(this),panel.getChildCount()-1,new LinearLayout.LayoutParams(-1,0,1));
         }
     }
-    private void changeAccess(Runnable action){
+    void changeAccess(Runnable action){
         if(busy||jobs.busy()){toast("请先结束当前操作");return;}
         if(starting!=null){toast("请先结束当前操作");return;}
         if(server!=null){
-            confirm("管理录像目录","更改来源前将停止共享。",()->{shutdown();changeAccess(action);});return;
+            confirm("管理录像来源","更改来源前将停止共享。",()->{shutdown();changeAccess(action);});return;
         }
         action.run();
     }
     private void directory(){
         changeAccess(()->{
-            sourcePanel=new SourcePanel(this,sources,lastIndex);
-            sourcePanel.show();
+            sourceReturn=tab;tab=0;accessGuide.clear();render();
         });
     }
-    void quickFolder(){changeAccess(()->pick(QUICK_TREE,null));}
-    void quickGrant(){changeAccess(this::grant);}
     void grant(){
-        if(StorageIndex.granted(this)&&sourcePanel==null){storageResult();return;}
         if(Build.VERSION.SDK_INT>=30){
             try{
                 startActivityForResult(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,Uri.parse("package:"+getPackageName())),SETTINGS);
             }catch(ActivityNotFoundException|SecurityException unavailable){
                 try{startActivityForResult(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION),SETTINGS);}
                 catch(ActivityNotFoundException|SecurityException missing){
-                    if(sourcePanel!=null)toast(AccessGuide.NO_SETTINGS);
-                    else accessGuide.failure(AccessGuide.NO_SETTINGS);
+                    accessGuide.failure(AccessGuide.NO_SETTINGS);
                 }
             }
+        }else if(StorageIndex.granted(this)){
+            try{startActivityForResult(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())),SETTINGS);}
+            catch(ActivityNotFoundException|SecurityException missing){accessGuide.failure(AccessGuide.NO_SETTINGS);}
         }else requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE},SETTINGS);
     }
     private void storageResult(){
         if(!car)return;
         boolean granted=StorageIndex.granted(this);
         Events.record(this,"授权引导 存储权限 granted="+granted);
-        if(sourcePanel!=null){
-            sourcePanel.storageResult(granted);
-        }else if(granted)accessGuide.granted();
-        else accessGuide.failure(AccessGuide.REFUSED);
+        accessGuide.storageResult(granted,lastIndex!=null&&lastIndex.access);
     }
     int sentryColor(){return android.graphics.Color.red(BG)>128?0xff135fa9:0xff90caff;}
     private int storageAttempts;
     void sourceRefresh(){
         if(busy)return;
-        storageAttempts=0;images.evictAll();resetLibrary();filter=7;day="";refresh();
-    }
-    void sourceChanged(){
-        priorCount=items.size();Events.record(this,"切换来源 count="+priorCount);
-        revision++;images.evictAll();items.clear();lastIndex=null;resetLibrary();day="";filter=7;tab=0;render();refresh();
+        priorCount=items.size();storageAttempts=0;images.evictAll();resetLibrary();filter=7;day="";refresh();
     }
     private void refresh(){
         if(busy||selection!=null)return;
@@ -402,8 +394,6 @@ public final class HomeActivity extends Activity {
                 StorageIndex index=new StorageIndex(this,folder);index.scan();
                 List<Movies.Entry> exports=ExportStore.get(this).list();
                 return ()->{registered=exports;sources=config;lastIndex=index;items.clear();items.addAll(index.items);if(car){
-                        accessGuide.scanned(index);
-                        if(sourcePanel!=null)sourcePanel.update(config,index);
                         main.removeCallbacks(rescan);
                         if((filter&index.enabled)==0)filter=7;
                         boolean waitingCard=index.enabled!=0&&index.opened==0&&(index.denied>0||index.access);
@@ -569,8 +559,8 @@ public final class HomeActivity extends Activity {
             mountLibrary(true,shown,Timeline.local(shown,7,""));
             return;
         }
-        if(car&&items.isEmpty()){
-            accessGuide.draw(body,lastIndex,sources,()->pick(VIDEO,"video/*"),this::directory,this::refresh);
+        if(showSources()){
+            new SourcePanel(this,accessGuide,sources,lastIndex).draw(body,()->pick(VIDEO,"video/*"));
             return;
         }
         modeSwitch();
@@ -582,7 +572,7 @@ public final class HomeActivity extends Activity {
         }
         Timeline axis=local?Timeline.local(items,filter,day):remoteAxis;
         int count=axis.times.size();
-        LinearLayout header=group(body,true,false);
+        LinearLayout header=group(body,!car||wide,false);
         if(car)header.setGravity(Gravity.CENTER_VERTICAL);
         if(!car&&local){
             String folder=RecordingSources.mobileFolder(this);
@@ -813,12 +803,17 @@ public final class HomeActivity extends Activity {
             return ()->{revision++;images.evictAll();items.clear();resetLibrary();day="";filter=7;render();refresh();};
         });
     }
+    private boolean sourceTree(int code){return code>=SOURCE_TREE&&code<=SOURCE_TREE+RecordingSources.SENTRY;}
     void pick(int code,String mime){
-        Intent i=new Intent(code==TREE||code==MOBILE_TREE||code==QUICK_TREE?Intent.ACTION_OPEN_DOCUMENT_TREE:Intent.ACTION_OPEN_DOCUMENT);
+        Intent i=new Intent(code==MOBILE_TREE||sourceTree(code)?Intent.ACTION_OPEN_DOCUMENT_TREE:Intent.ACTION_OPEN_DOCUMENT);
+        if(sourceTree(code)&&Build.VERSION.SDK_INT>=26){
+            Uri initial=sources.initialFolder(code-SOURCE_TREE);
+            if(initial!=null)i.putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI,initial);
+        }
         if(mime!=null) i.setType(mime).addCategory(Intent.CATEGORY_OPENABLE);
         i.putExtra(Intent.EXTRA_LOCAL_ONLY,true).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
         try {startActivityForResult(i,code);}catch(Exception e){
-            if(code==QUICK_TREE)accessGuide.failure(AccessGuide.NO_PICKER);
+            if(sourceTree(code))accessGuide.failure(AccessGuide.NO_PICKER);
             else toast("系统选择器不可用，请用诊断页浏览存储");
         }
     }
@@ -826,15 +821,15 @@ public final class HomeActivity extends Activity {
         if(!car||isDestroyed()||isFinishing())return;
         // The activity may have been recreated while the system picker was open.
         if(busy){main.postDelayed(()->finishAccess(code,choice),150);return;}
+        if(!editingSources())sourceReturn=0;
         if(code==SETTINGS)storageResult();
-        else if(choice==null||!"content".equals(choice.getScheme()))accessGuide.failure(AccessGuide.CANCELLED);
-        else accessGuide.selected(choice);
+        else accessGuide.selected(code-SOURCE_TREE,choice);
     }
     @Override protected void onActivityResult(int code,int result,Intent data) {
         super.onActivityResult(code,result,data);
         if(code==AppInfoPanel.SAVE_APK){infoPanel.save(result==RESULT_OK?data:null);return;}
         if(code==SelectionPanel.WRITE_TREE){if(selection!=null)selection.result(result==RESULT_OK?data:null);return;}
-        if(code==SETTINGS||code==QUICK_TREE){
+        if(code==SETTINGS||sourceTree(code)){
             if(!car)return;
             pausedOnce=false;
             Uri choice=result==RESULT_OK&&data!=null?data.getData():null;
@@ -843,7 +838,6 @@ public final class HomeActivity extends Activity {
         }
         if(code==DIAG) {
             if(car) {
-                if(sourcePanel!=null)sourcePanel.cancel();
                 items.clear();refresh();
             }
             return;
@@ -851,9 +845,7 @@ public final class HomeActivity extends Activity {
         if(result!=RESULT_OK || data==null || data.getData()==null || !"content".equals(data.getData().getScheme()))return;
         Uri uri=data.getData();
         if(code==MOBILE_TREE&&!car){mobileFolder(uri);}
-        else if(code==TREE){
-            if(sourcePanel!=null)sourcePanel.selected(uri);
-        } else if(code==VIDEO) openClip(pickItem(uri),-1);
+        else if(code==VIDEO) openClip(pickItem(uri),-1);
         else if(code==IMAGE) async("识别配对码",()->{String payload=Codes.read(this,uri);return ()->pair(payload);});
     }
     @Override public void onRequestPermissionsResult(int request,String[] names,int[] grants){
@@ -1071,7 +1063,7 @@ public final class HomeActivity extends Activity {
         }
     }
     private void connect(){
-        text(body,car?"手机互联":"连接车机",24,INK,true);
+        smart.saved.attach(body);
         smart.panel(body);
         if(car)connectionGuide(body);
         if(car && server!=null) {
@@ -1117,7 +1109,8 @@ public final class HomeActivity extends Activity {
                     text(state,phone.code,34,ACCENT,true);
                 }
             }else if(!smart.lost){
-                text(state,t("通过加密连接遥控车机")+" · "+LinkTrust.label(phone.pin),16,INK,true);
+                String name=smart.saved.label(false,phone.pin);
+                text(state,t("通过加密连接遥控车机")+" · "+(name.isEmpty()?LinkTrust.label(phone.pin):name),16,INK,true);
                 button(state,"查看录像",true,()->switchMode(true));
             }
             button(state,"断开连接",false,smart::stop);

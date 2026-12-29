@@ -11,8 +11,8 @@ android {
         applicationId 'com.kawav.byddashcamsplitter.probe'
         minSdk 23
         targetSdk 35
-        versionCode 17
-        versionName '0.16.0'
+        versionCode 19
+        versionName '0.17.1'
         def repo = providers.gradleProperty("mobileRepo").getOrElse("https://github.com/kawav/DiChe-Dashcam")
         if (repo && !(repo ==~ /https:\/\/[A-Za-z0-9._\/-]+/)) throw new GradleException("Invalid mobileRepo")
         buildConfigField "String", "MOBILE_REPO", "\"$repo\""

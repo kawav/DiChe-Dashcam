@@ -96,10 +96,14 @@ final class DeviceDiscovery implements Closeable {
                 lock.acquire();
             }catch(RuntimeException ignored){}
             startNsd();
-            String last=ctx.getSharedPreferences("lan",0).getString("peer","");
-            if(car==null&&last.matches("[0-9.]{7,15}")){
-                InetAddress cached=InetAddress.getByName(last);
-                if(cached.isSiteLocalAddress())fallback.add(cached);
+            if(car==null){
+                List<LinkTrust.Saved> saved=LinkTrust.list(ctx,false);
+                String last=saved.isEmpty()?"":saved.get(0).ip;
+                if(last.isEmpty())last=ctx.getSharedPreferences("lan",0).getString("peer","");
+                if(last.matches("[0-9.]{7,15}")){
+                    InetAddress cached=InetAddress.getByName(last);
+                    if(cached.isSiteLocalAddress())fallback.add(cached);
+                }
             }
             while(!stopped){
                 try{exchange();}

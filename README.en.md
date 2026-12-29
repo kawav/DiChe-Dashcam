@@ -8,7 +8,7 @@ Trim single- and multi-camera dashcam recordings on your Android head unit or ph
 
 [**Download the latest signed APK**](https://github.com/kawav/DiChe-Dashcam/releases/latest) · [v0.16.0 update tests in Chinese](docs/verification-0.16.md)
 
-The same APK runs on both devices. This guide describes v0.16.0. Check the release page for the available version. When moving from a debug build, back up your exports and diagnostics outside the app folder before uninstalling it. Install the signed APK and grant access again.
+The same APK runs on both devices. This guide describes v0.17.1. Check the release page for the available version. When moving from a debug build, back up your exports and diagnostics outside the app folder before uninstalling it. Install the signed APK and grant access again.
 
 ## Video walkthrough
 
@@ -27,7 +27,7 @@ The same APK runs on both devices. This guide describes v0.16.0. Check the relea
 
 Park before using the head unit. Switch device roles in Settings if needed.
 
-- **Folder access** — Select `Recorder` for normal and locked clips, then add `SentryMode` for sentry clips. You can grant access to individual subfolders or assign a custom folder.
+- **Folder access only** — Tap **Allow Recorder** for normal and locked clips. Open `Recorder` on the dashcam SD card and tap **Use this folder → Allow**. For sentry clips, use **Allow SentryMode** separately. Either folder works on its own. Tap **Browse clips** after scanning, or **Custom folder** to set a different path for one category.
 - **All files access** — Grant permission in Android settings. The app looks for `Recorder/Normal`, `Recorder/Event` and `SentryMode/EVT`. Custom paths remain in place until you restore automatic selection.
 - **Source switches** — Each authorized source starts enabled. All files access enables all three by default. Turning off a source stops scanning and preserves your files and permissions. The app remembers this choice. Use Settings to turn sources back on.
 - **Local phone editing** — Open a folder or pick a video from your gallery without connecting to a car.
@@ -53,6 +53,7 @@ Keep the app in the foreground. Check Tasks for progress. Exports go to `Movies/
 Use the vehicle's phone link, join its hotspot, or connect both devices to a Wi-Fi network that allows local traffic.
 
 - **Android remote** — Open Connect on both devices. Select the vehicle or scan its pairing code. Match the six digits before approving. Remember the device for automatic reconnection. Choose a clip, submit it to the head unit and download the result in Tasks. Use matching app versions for all features.
+- **Saved connections** — Expand the list at the top of Connect to see each device, status, last local address and connection time. Remembered devices exchange names. Each side adds a stable six-character random suffix. Deleting a pairing disconnects that device and requires pairing again. The other device’s list and system Wi-Fi settings stay unchanged.
 - **Browser or iPhone** — Share an export in Tasks and scan the QR code to watch or download it. Use a trusted network for local HTTP sharing and stop sharing when finished.
 - **Troubleshooting** — Try the vehicle hotspot, switch the sharing address or check network diagnostics in Settings.
 

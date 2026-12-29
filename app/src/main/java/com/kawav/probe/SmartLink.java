@@ -26,10 +26,11 @@ final class SmartLink {
     private View taskGuide;
     private Button retry;
     private AlertDialog approval;
-    SmartLink(HomeActivity h){this.h=h;}
+    final SavedLinks saved;
+    SmartLink(HomeActivity h){this.h=h;saved=new SavedLinks(h,this);}
     private boolean enabled(String key){return LinkTrust.enabled(h,key);}
     private String t(String s){return h.t(s);}
-    void resetViews(){state=badge=null;guide=buttons=null;retry=null;taskGuide=null;}
+    void resetViews(){state=badge=null;guide=buttons=null;retry=null;taskGuide=null;saved.reset();}
     void hint(View v){taskGuide=v;}
     void guide(LinearLayout v){guide=v;}
     void badge(LinearLayout page){
@@ -60,13 +61,12 @@ final class SmartLink {
     }
     void selectedAddress(boolean locked){lockedAddress=locked;stopped=false;}
     void begin(Pairing link,boolean auto){
-        if(h.busy||h.waiting||h.polling&&!lost||h.current!=null||h.selection!=null||h.sourcePanel!=null)return;
+        if(h.busy||h.waiting||h.polling&&!lost||h.current!=null||h.selection!=null||h.editingSources())return;
         pause();link.automatic=auto;h.phone=link;h.waiting=true;
         connecting=true;issue="";lost=false;h.render();h.poll();
     }
     void success(Pairing link){
         connecting=false;lost=false;issue="";
-        h.getSharedPreferences("lan",0).edit().putString("peer",link.address.getAddress().getHostAddress()).apply();
         Events.record(h,link.automatic?"可信设备自动恢复":"手机配对完成");
     }
     void fail(String message){
@@ -84,7 +84,7 @@ final class SmartLink {
                 boolean trusted=!LinkTrust.known(h,link.pin).isEmpty();
                 if(h.phone!=null&&h.phone.run.equals(link.run)&&h.phone.address.equals(link.address)&&!manual)return;
                 if(!manual&&trusted&&enabled("autoLink")&&!h.busy&&(!h.polling||lost)&&
-                        (h.tab==2||lost||h.tab==0)&&!h.waiting&&h.current==null&&h.selection==null&&h.sourcePanel==null){
+                        (h.tab==2||lost||h.tab==0)&&!h.waiting&&h.current==null&&h.selection==null&&!h.editingSources()){
                     begin(link,true);return;
                 }
                 if(peers.size()>=8&&!peers.containsKey(link.pin))return;
@@ -133,7 +133,8 @@ final class SmartLink {
         if(buttons==null)return;
         buttons.removeAllViews();
         for(Pairing p:peers.values()){
-            String tag=t("迪车录像")+" · "+LinkTrust.label(p.pin);
+            String tag=saved.label(false,p.pin);
+            if(tag.isEmpty())tag=t("迪车录像")+" · "+LinkTrust.label(p.pin);
             Button choose=h.button(buttons,"连接车机",true,()->{
                 Pairing next=peers.get(p.pin);
                 if(next!=null)begin(next,false);
@@ -161,7 +162,11 @@ final class SmartLink {
         }
         if(h.server instanceof RemoteServer car){
             if(car.transferring())return t("传输中，切换会中断");
-            if(car.paired())return online()?t("已连接")+"  ·  "+t("手机")+" "+LinkTrust.label(car.peer().isEmpty()?car.run:car.peer()):t(WAIT);
+            if(car.paired()){
+                String peer=car.peer(),title=saved.label(true,peer);
+                if(title.isEmpty())title=t("手机")+" "+LinkTrust.label(peer.isEmpty()?car.run:peer);
+                return online()?t("已连接")+"  ·  "+title:t(WAIT);
+            }
             if(car.pending())return t("等待车机确认");
             if(online())return t(FOUND);
             if(!issue.isEmpty())return t(issue);
@@ -177,6 +182,7 @@ final class SmartLink {
         return t(scanAt>0&&now-scanAt>8000?CHECK:"正在搜索附近的车机…");
     }
     void update(){
+        saved.refresh();
         boolean ok=online();
         if(guide!=null)guide.setVisibility(ok?View.GONE:View.VISIBLE);
         if(taskGuide!=null)taskGuide.setVisibility(ok?View.GONE:View.VISIBLE);
@@ -239,7 +245,10 @@ final class SmartLink {
         h.text(box,code,32,h.ACCENT,true);
         h.text(box,"授权浏览本次录像列表、剪裁和下载成品。",16,h.INK,false);
         save.setTextSize(h.wide?18:16);save.setMinHeight(h.dp(54));
-        if(!current.peer().isEmpty())h.add(box,save,6);
+        if(!current.peer().isEmpty()){
+            h.add(box,save,6);
+            h.text(box,"记住后，两端会交换设备名称，方便识别和管理连接。",14,h.MUTED,false);
+        }
         dialog.setView(box);
         approval=dialog.show();
         for(int id:new int[]{AlertDialog.BUTTON_POSITIVE,AlertDialog.BUTTON_NEGATIVE}){
@@ -264,18 +273,27 @@ final class SmartLink {
             h.add(toggles,check,0);
         }
         LinearLayout tools=h.group(box,true,false);
-        h.button(tools,"可信设备",false,this::manage);h.button(tools,"网络诊断",false,this::diagnose);h.equalButtons(tools);
+        h.button(tools,"已保存的连接",false,saved::manage);h.button(tools,"网络诊断",false,this::diagnose);h.equalButtons(tools);
     }
-    private void manage(){
-        SharedPreferences store=LinkTrust.store(h,h.car);
-        String[] ids=store.getAll().keySet().toArray(new String[0]);
-        if(ids.length==0){h.toast("暂无可信设备");return;}
-        String[] labels=new String[ids.length];
-        for(int i=0;i<ids.length;i++)labels[i]=t(h.car?"手机":"车机")+" · "+LinkTrust.label(ids[i]);
-        h.alert().setTitle(t("可信设备")).setItems(labels,(d,i)->h.confirm("移除可信设备","移除后需重新配对。",()->{
-            store.edit().remove(ids[i]).apply();
-            if(h.phone!=null&&ids[i].equals(h.phone.pin)||h.server instanceof RemoteServer r&&ids[i].equals(r.peer()))stop();
-            h.toast("已移除");
-        })).setNegativeButton(t("返回"),null).show();
+    void forget(String id){
+        boolean disconnect;
+        if(h.car&&h.server instanceof RemoteServer server){
+            // Serialize revocation with automatic approval of incoming clients.
+            synchronized(server){
+                LinkTrust.forget(h,true,id);
+                disconnect=id.equals(server.peer());
+                if(disconnect)server.close();
+            }
+        }else{
+            LinkTrust.forget(h,h.car,id);
+            disconnect=!h.car&&h.phone!=null&&id.equals(h.phone.pin);
+        }
+        if(disconnect)stop();
+        else{
+            // Rebuild discovery clients so no cached Pairing can reuse the old credential.
+            if(!h.car)pause();
+            saved.refresh();
+        }
+        h.toast("已移除");
     }
 }

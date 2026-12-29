@@ -1,0 +1,17 @@
+{
+  "zh-CN": [
+    "在「连接」中查看已保存的设备、连接状态、最近地址和连接时间。设备名后附六位随机字符，方便区分同名设备。",
+    "可单独删除本机的配对记录。删除当前连接会中断传输，下次需重新配对，不会更改系统 Wi-Fi 设置。",
+    "录像来源分为「仅授权录像目录」和「允许访问所有文件」两个标签。可分别授权 Recorder 和 SentryMode，独立开关普通录像、锁定视频和哨兵录像。"
+  ],
+  "zh-TW": [
+    "在「連線」中查看已儲存的裝置、連線狀態、最近位址與連線時間。裝置名稱後附六個隨機字元，方便區分同名裝置。",
+    "可單獨刪除本機的配對紀錄。刪除目前連線會中斷傳輸，下次需重新配對，不會變更系統 Wi-Fi 設定。",
+    "錄影來源分為「僅授權錄影目錄」和「允許存取所有檔案」兩個分頁。可分別授權 Recorder 和 SentryMode，獨立開關一般錄影、鎖定影片和哨兵錄影。"
+  ],
+  "en": [
+    "View saved devices, connection status, last address and connection time in Connections. A random six-character suffix distinguishes devices with the same name.",
+    "Remove individual pairings on this device. Removing an active connection interrupts transfers and requires pairing again. System Wi-Fi settings stay unchanged.",
+    "Choose between folder access and all-files access in two tabs. Grant access to Recorder and SentryMode separately and toggle normal, locked and sentry recordings independently."
+  ]
+}
